@@ -1,0 +1,241 @@
+#!/usr/bin/env node
+/**
+ * Publica no Instagram o carrossel do dia gerado pelo autopilot.
+ *
+ * Roda depois do `autopilot-tick.sh` (que só cria TEXTO). Aqui:
+ *
+ *  1. acha os perfis com `publicar_automaticamente = true` e conta conectada;
+ *  2. pega o projeto de hoje (`origem = autopilot`, `data_referencia = hoje`) que
+ *     ainda não tem linha em `posts_sociais`;
+ *  3. abre `/render/<token>` num Chromium headless e tira print de cada card no
+ *     recorte 1080×1350 — o mesmo componente do estúdio, sem depender de sessão
+ *     do usuário;
+ *  4. sobe cada PNG para a Zernio e cria o post, AGENDADO para a hora do perfil
+ *     (se a hora já passou, publica na hora);
+ *  5. grava em `posts_sociais` para o webhook atualizar depois.
+ *
+ * Uso:
+ *   node scripts/autopilot-publicar.mjs            # publica o que está pendente
+ *   node scripts/autopilot-publicar.mjs --rascunho # cria rascunho (não publica)
+ */
+import { chromium } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+const RAIZ = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+const RASCUNHO = process.argv.includes("--rascunho");
+
+const env = {};
+for (const linha of readFileSync(`${RAIZ}/.env.local`, "utf8").split("\n")) {
+  const m = /^([A-Z0-9_]+)=(.*)$/.exec(linha.trim());
+  if (m) env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+}
+
+const SB = env.CARROSSEL_SUPABASE_URL;
+const SB_KEY = env.CARROSSEL_SUPABASE_SERVICE_ROLE_KEY;
+const ZK = env.ZERNIO_API_KEY;
+const APP = (env.NEXT_PUBLIC_APP_URL || "https://app.contentx.com.br").replace(/\/$/, "");
+
+if (!SB || !SB_KEY || !ZK) {
+  console.error("[autopilot-publicar] faltam credenciais (Supabase ou Zernio)");
+  process.exit(1);
+}
+
+function sb(caminho, init = {}) {
+  return fetch(`${SB}/rest/v1/${caminho}`, {
+    ...init,
+    headers: {
+      apikey: SB_KEY,
+      authorization: `Bearer ${SB_KEY}`,
+      "content-type": "application/json",
+      ...(init.headers ?? {}),
+    },
+  }).then(async (r) => ({ ok: r.ok, status: r.status, dados: await r.json().catch(() => null) }));
+}
+
+function hojeSP() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+}
+
+/**
+ * Próxima ocorrência de HH:MM (São Paulo), SEMPRE no futuro.
+ *
+ * Antes, hora já passada virava `null` e o post era publicado na hora. Em
+ * 30/11/2026 isso postou um carrossel sem autorização no perfil do cliente quando
+ * rodei o job às 19h com hora configurada para 09h. Nunca publicar fora da janela:
+ * se a hora do dia já passou, agenda para o dia seguinte.
+ */
+function quandoPublicar(hora) {
+  const [h, m] = String(hora || "09:00").split(":").map((n) => Number.parseInt(n, 10) || 0);
+  const agora = new Date();
+  const agoraSP = new Date(agora.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+  const alvo = new Date(agoraSP);
+  alvo.setHours(h, m, 0, 0);
+  let diferenca = alvo.getTime() - agoraSP.getTime();
+  if (diferenca <= 0) diferenca += 24 * 60 * 60 * 1000; // já passou hoje: amanhã
+  return new Date(agora.getTime() + diferenca).toISOString();
+}
+
+async function renderizarCards(token) {
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1200, height: 1400 } });
+    const page = await ctx.newPage();
+    await page.goto(`${APP}/render/${token}`, { waitUntil: "networkidle", timeout: 60_000 });
+    await page.waitForTimeout(1500);
+    const nodes = page.locator("[data-card-export]");
+    const total = await nodes.count();
+    const cards = [];
+    for (let i = 0; i < total; i += 1) {
+      cards.push(await nodes.nth(i).screenshot({ type: "png" }));
+    }
+    return cards;
+  } finally {
+    await browser.close();
+  }
+}
+
+async function subir(buffer, nome) {
+  const form = new FormData();
+  form.append("file", new Blob([buffer], { type: "image/png" }), nome);
+  const res = await fetch("https://zernio.com/api/v1/media/upload-direct", {
+    method: "POST",
+    headers: { authorization: `Bearer ${ZK}` },
+    body: form,
+  });
+  const dados = await res.json().catch(() => ({}));
+  const url = dados.url ?? dados.publicUrl;
+  if (!res.ok || !url) throw new Error(`upload falhou: ${res.status} ${JSON.stringify(dados).slice(0, 120)}`);
+  return url;
+}
+
+async function criarPost({ accountId, legenda, urls, agendarPara, projetoId, rascunho }) {
+  const corpo = {
+    content: legenda,
+    mediaItems: urls.map((url) => ({ url, type: "image" })),
+    platforms: [{ platform: "instagram", accountId }],
+    externalId: String(projetoId).slice(0, 200),
+  };
+  if (rascunho) corpo.isDraft = true;
+  else if (agendarPara) corpo.scheduledFor = agendarPara;
+  else corpo.publishNow = true;
+
+  const res = await fetch("https://zernio.com/api/v1/posts", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${ZK}`,
+      "content-type": "application/json",
+      "idempotency-key": `autopilot-${projetoId}`,
+    },
+    body: JSON.stringify(corpo),
+  });
+  const dados = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`post falhou: ${res.status} ${JSON.stringify(dados).slice(0, 160)}`);
+  return dados.post ?? {};
+}
+
+/* ------------------------------------------------------------------ */
+
+const hoje = hojeSP();
+const perfis = await sb(
+  `perfis_automacao?select=user_id,publicar_automaticamente,hora_publicacao&publicar_automaticamente=eq.true&ativo=eq.true`,
+);
+if (!perfis.ok) {
+  console.error("[autopilot-publicar] falha ao ler perfis:", perfis.status);
+  process.exit(2);
+}
+
+let publicados = 0;
+for (const perfil of perfis.dados ?? []) {
+  const conta = await sb(
+    `contas_sociais?select=zernio_account_id,username,status&user_id=eq.${perfil.user_id}&plataforma=eq.instagram&limit=1`,
+  );
+  const alvo = (conta.dados ?? [])[0];
+  if (!alvo?.zernio_account_id || alvo.status !== "conectado") {
+    console.log(`[autopilot-publicar] ${perfil.user_id}: Instagram não conectado, pulando`);
+    continue;
+  }
+
+  const projetos = await sb(
+    `projetos?select=id,documento,token_publico&auth_user_id=eq.${perfil.user_id}&origem=eq.autopilot&data_referencia=eq.${hoje}&order=criado_em.desc&limit=1`,
+  );
+  const projeto = (projetos.dados ?? [])[0];
+  if (!projeto) {
+    console.log(`[autopilot-publicar] ${perfil.user_id}: sem projeto de hoje`);
+    continue;
+  }
+
+  const jaEnviado = await sb(`posts_sociais?select=id&projeto_id=eq.${projeto.id}&limit=1`);
+  if ((jaEnviado.dados ?? []).length > 0) {
+    console.log(`[autopilot-publicar] ${perfil.user_id}: post de hoje já enviado`);
+    continue;
+  }
+
+  const doc = projeto.documento ?? {};
+
+  /**
+   * Autopilot gera TEXTO (capa é on-demand, por custo). Publicar automático sem
+   * imagem sairia com cards de cor sólida no feed — foi o que aconteceu no teste
+   * de 30/11/2026. Sem imagem, o post fica para publicação manual.
+   */
+  const temImagem = (doc.slides ?? []).some((s) => Boolean(s?.imagem));
+  if (!temImagem) {
+    console.log(`[autopilot-publicar] ${perfil.user_id}: projeto sem imagem, deixando para publicação manual`);
+    continue;
+  }
+  const legenda = [String(doc.legenda ?? "").trim(), (doc.hashtags ?? []).join(" ")]
+    .filter(Boolean)
+    .join("\n\n");
+  if (!legenda) {
+    console.log(`[autopilot-publicar] ${perfil.user_id}: projeto sem legenda, pulando`);
+    continue;
+  }
+
+  try {
+    const cards = await renderizarCards(projeto.token_publico);
+    if (cards.length === 0) throw new Error("nenhum card renderizado");
+    const urls = [];
+    for (let i = 0; i < cards.length; i += 1) {
+      urls.push(await subir(cards[i], `card-${String(i + 1).padStart(2, "0")}.png`));
+    }
+    const agendarPara = RASCUNHO ? null : quandoPublicar(perfil.hora_publicacao);
+    const post = await criarPost({
+      accountId: alvo.zernio_account_id,
+      legenda,
+      urls,
+      agendarPara,
+      projetoId: projeto.id,
+      rascunho: RASCUNHO,
+    });
+
+    await sb(`posts_sociais`, {
+      method: "POST",
+      headers: { prefer: "return=minimal" },
+      body: JSON.stringify({
+        user_id: perfil.user_id,
+        projeto_id: projeto.id,
+        zernio_post_id: post._id ?? null,
+        plataforma: "instagram",
+        status: post.status ?? (RASCUNHO ? "rascunho" : agendarPara ? "agendado" : "publicado"),
+        agendado_para: agendarPara,
+      }),
+    });
+
+    publicados += 1;
+    console.log(
+      `[autopilot-publicar] ${perfil.user_id}: ${cards.length} cards → ${post.status}${agendarPara ? ` para ${agendarPara}` : ""}${RASCUNHO ? " (rascunho)" : ""}`,
+    );
+  } catch (erro) {
+    console.error(`[autopilot-publicar] ${perfil.user_id}: ${erro instanceof Error ? erro.message : erro}`);
+    await sb(`perfis_automacao?user_id=eq.${perfil.user_id}`, {
+      method: "PATCH",
+      headers: { prefer: "return=minimal" },
+      body: JSON.stringify({
+        ultimo_status: "erro_publicacao",
+        ultimo_erro: String(erro instanceof Error ? erro.message : erro).slice(0, 400),
+        atualizado_em: new Date().toISOString(),
+      }),
+    });
+  }
+}
+
+console.log(`[autopilot-publicar] fim: ${publicados} perfil(is) publicados${RASCUNHO ? " (modo rascunho)" : ""}`);

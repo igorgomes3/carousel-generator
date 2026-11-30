@@ -21,6 +21,7 @@ import {
   normalizarBriefing,
   type Briefing,
 } from "@/lib/autopilot/perfil";
+import { lerContaDoUsuario } from "@/lib/social/repo";
 
 export const dynamic = "force-dynamic";
 
@@ -28,10 +29,17 @@ export async function GET(request: NextRequest) {
   const portao = await exigirSessao(request);
   if (!portao.ok) return portao.resposta;
 
-  const perfil = await lerPerfilDoUsuario(portao.sessao);
+  const [perfil, conta] = await Promise.all([
+    lerPerfilDoUsuario(portao.sessao),
+    lerContaDoUsuario(portao.sessao).catch(() => null),
+  ]);
   return NextResponse.json(
     {
       perfil,
+      instagram: {
+        conectado: Boolean(conta?.accountId && conta.status === "conectado"),
+        username: conta?.username ?? null,
+      },
       pronto: Boolean(perfil && briefingCompleto(perfil.briefing)),
       // Quem pode liberar é o administrador; a tela usa isto para não prometer
       // um botão que a API vai recusar.
@@ -46,7 +54,12 @@ export async function POST(request: NextRequest) {
   if (!portao.ok) return portao.resposta;
 
   const corpo = (await request.json().catch(() => null)) as
-    | { briefing?: Partial<Briefing>; ativo?: boolean }
+    | {
+        briefing?: Partial<Briefing>;
+        ativo?: boolean;
+        publicarAutomaticamente?: boolean;
+        horaPublicacao?: string;
+      }
     | null;
   if (!corpo) return NextResponse.json({ erro: "JSON inválido" }, { status: 400 });
 
@@ -58,10 +71,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Hora "HH:MM" validada aqui: texto livre viraria agendamento inválido no job.
+  const hora = typeof corpo.horaPublicacao === "string" ? corpo.horaPublicacao.trim() : undefined;
+  if (hora !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) {
+    return NextResponse.json({ erro: "Informe a hora no formato HH:MM (ex.: 09:00)." }, { status: 400 });
+  }
+
   const resultado = await gravarPerfilDoUsuario(portao.sessao, {
     briefing,
     ativo: corpo.ativo,
     igHandle: briefing?.instagram ?? undefined,
+    publicarAutomaticamente: corpo.publicarAutomaticamente,
+    horaPublicacao: hora,
   });
 
   if (!resultado.ok) {

@@ -53,4 +53,12 @@ print(int(d.get("restantes", 0)))
 done
 
 log "fim total_iteracoes=$total"
+
+# Publicacao: quem tem publicar_automaticamente=true e Instagram conectado recebe
+# o post do dia (agendado para a hora do perfil). Sai cedo se nada estiver ligado.
+if [ "${AUTOPILOT_PUBLICAR:-1}" = "1" ]; then
+  log "publicando no Instagram (Zernio)"
+  /usr/bin/env node "$(dirname "$0")/autopilot-publicar.mjs" || log "publicador terminou com erro"
+fi
+
 exit 0

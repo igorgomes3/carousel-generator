@@ -37,6 +37,10 @@ export interface PerfilAutomacao {
   igHandle: string | null;
   briefing: Briefing;
   historicoTemas: string[];
+  /** Publicar automaticamente no Instagram todo dia (opt-in). */
+  publicarAutomaticamente: boolean;
+  /** "HH:MM" em America/Sao_Paulo: hora em que o post do dia deve sair. */
+  horaPublicacao: string;
   postsSemAbrir: number;
   ultimaExecucaoEm: string | null;
   ultimoStatus: string | null;
@@ -50,6 +54,8 @@ interface LinhaPerfil {
   ig_handle: string | null;
   briefing: Record<string, unknown> | null;
   historico_temas: unknown;
+  publicar_automaticamente: boolean | null;
+  hora_publicacao: string | null;
   posts_sem_abrir: number | null;
   ultima_execucao_em: string | null;
   ultimo_status: string | null;
@@ -57,7 +63,7 @@ interface LinhaPerfil {
 }
 
 const CAMPOS =
-  "user_id,ativo,liberado,ig_handle,briefing,historico_temas,posts_sem_abrir,ultima_execucao_em,ultimo_status,ultimo_erro";
+  "user_id,ativo,liberado,ig_handle,briefing,historico_temas,publicar_automaticamente,hora_publicacao,posts_sem_abrir,ultima_execucao_em,ultimo_status,ultimo_erro";
 
 /** Só o que a entrevista pergunta — nada de campo que a tela não coleta. */
 export function normalizarBriefing(bruto: unknown): Briefing {
@@ -95,6 +101,8 @@ function daLinha(linha: LinhaPerfil): PerfilAutomacao {
     historicoTemas: Array.isArray(linha.historico_temas)
       ? linha.historico_temas.filter((t): t is string => typeof t === "string")
       : [],
+    publicarAutomaticamente: Boolean(linha.publicar_automaticamente),
+    horaPublicacao: linha.hora_publicacao ?? "09:00",
     postsSemAbrir: Number(linha.posts_sem_abrir ?? 0),
     ultimaExecucaoEm: linha.ultima_execucao_em,
     ultimoStatus: linha.ultimo_status,
@@ -125,6 +133,9 @@ export interface GravarPerfil {
   briefing?: Briefing;
   ativo?: boolean;
   igHandle?: string | null;
+  publicarAutomaticamente?: boolean;
+  /** "HH:MM" validado antes de gravar. */
+  horaPublicacao?: string;
 }
 
 /**
@@ -139,6 +150,9 @@ export async function gravarPerfilDoUsuario(
   if (dados.briefing !== undefined) corpo.briefing = dados.briefing;
   if (dados.ativo !== undefined) corpo.ativo = dados.ativo;
   if (dados.igHandle !== undefined) corpo.ig_handle = dados.igHandle;
+  if (dados.publicarAutomaticamente !== undefined)
+    corpo.publicar_automaticamente = dados.publicarAutomaticamente;
+  if (dados.horaPublicacao !== undefined) corpo.hora_publicacao = dados.horaPublicacao;
 
   /**
    * PATCH se já existe, INSERT se é a primeira entrevista.

@@ -41,6 +41,8 @@ interface Briefing {
 }
 
 interface Perfil {
+  publicarAutomaticamente?: boolean;
+  horaPublicacao?: string;
   ativo: boolean;
   liberado: boolean;
   briefing: Briefing;
@@ -79,6 +81,12 @@ const PERGUNTAS: { campo: keyof Briefing; titulo: string; ajuda: string; exemplo
 
 export default function AutopilotPage() {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
+  const [contaIG, setContaIG] = useState<{ conectado: boolean; username: string | null }>({
+    conectado: false,
+    username: null,
+  });
+  const [publicarAuto, setPublicarAuto] = useState(false);
+  const [hora, setHora] = useState("09:00");
   const [podeLiberar, setPodeLiberar] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -111,11 +119,15 @@ export default function AutopilotPage() {
     const res = await fetch("/api/autopilot", { cache: "no-store" });
     const dados = (await res.json().catch(() => ({}))) as {
       perfil?: Perfil | null;
+      instagram?: { conectado: boolean; username: string | null };
       podeLiberar?: boolean;
       erro?: string;
     };
     if (res.ok) {
       setPerfil(dados.perfil ?? null);
+      setContaIG(dados.instagram ?? { conectado: false, username: null });
+      setPublicarAuto(Boolean(dados.perfil?.publicarAutomaticamente));
+      setHora(dados.perfil?.horaPublicacao ?? "09:00");
       setPodeLiberar(Boolean(dados.podeLiberar));
       if (dados.perfil) {
         setNicho(dados.perfil.briefing.nicho ?? "");
@@ -160,6 +172,8 @@ export default function AutopilotPage() {
             .filter(Boolean),
         },
         ativo,
+        publicarAutomaticamente: publicarAuto,
+        horaPublicacao: hora,
       }),
     });
     const dados = (await res.json().catch(() => ({}))) as { erro?: string };
@@ -447,6 +461,76 @@ export default function AutopilotPage() {
                     : "Salvo. Um administrador precisa liberar o piloto automático (controle de custo)."}
               </span>
             </div>
+
+            <section
+              className="rounded-2xl bg-white p-4 sm:p-5"
+              style={{ border: `1px solid ${COR.linha}` }}
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-[15px] font-semibold" style={{ color: COR.tinta }}>
+                  Publicar no Instagram
+                </h2>
+                <span
+                  className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
+                  style={
+                    contaIG.conectado
+                      ? { backgroundColor: "#F0FDF4", color: COR.ok, border: "1px solid #BBF7D0" }
+                      : { backgroundColor: "#F5F7F9", color: COR.suave, border: `1px solid ${COR.linha}` }
+                  }
+                >
+                  {contaIG.conectado
+                    ? `conectado${contaIG.username ? ` · @${contaIG.username}` : ""}`
+                    : "sem conta conectada"}
+                </span>
+              </div>
+              <p className="mt-1 text-[13px]" style={{ color: COR.suave }}>
+                Ligado, o carrossel do dia é publicado sozinho no Instagram, na hora escolhida. Desligado,
+                ele fica em Meus projetos para você publicar à mão.
+              </p>
+
+              <label className="mt-3 flex items-start gap-2 text-[14px]" style={{ color: COR.tinta }}>
+                <input
+                  type="checkbox"
+                  checked={publicarAuto}
+                  disabled={!contaIG.conectado || salvando}
+                  onChange={(e) => setPublicarAuto(e.target.checked)}
+                  className="mt-0.5 size-4"
+                  style={{ accentColor: COR.acao }}
+                />
+                <span>
+                  Publicar automaticamente todo dia
+                  <span className="block text-[12px]" style={{ color: COR.fraco }}>
+                    {contaIG.conectado
+                      ? "O post do dia vai ao ar sem você abrir o produto."
+                      : "Conecte o Instagram em Configurações para liberar esta opção."}
+                  </span>
+                </span>
+              </label>
+
+              <label className="mt-3 grid gap-1" style={{ maxWidth: 180 }}>
+                <span className="text-[12px] font-medium" style={{ color: COR.suave }}>
+                  Hora da publicação (Brasília)
+                </span>
+                <input
+                  type="time"
+                  value={hora}
+                  onChange={(e) => setHora(e.target.value)}
+                  disabled={salvando}
+                  className="h-11 rounded-xl px-3 text-[14px]"
+                  style={{ border: `1px solid ${COR.linha}`, color: COR.tinta }}
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => void salvar()}
+                disabled={salvando || !completo}
+                className="mt-3 min-h-[44px] rounded-xl px-4 py-2.5 text-[14px] font-semibold text-white disabled:opacity-60"
+                style={{ backgroundColor: COR.acao }}
+              >
+                {salvando ? "Salvando..." : "Salvar publicação automática"}
+              </button>
+            </section>
 
             {perfil?.ultimaExecucaoEm ? (
               <p className="text-[12px]" style={{ color: COR.fraco }}>

@@ -38,6 +38,8 @@ const LIVRES = [
   /^\/api\/social\/callback/,
   // Link público: o token é a credencial, e quem abre não tem conta.
   /^\/p\//,
+  // Palco de renderização do piloto automático (token no caminho, só leitura).
+  /^\/render\//,
   /^\/_next\//,
   /^\/favicon/,
   // /login, /refresh, /eu (responde 401 sozinho), /sair.

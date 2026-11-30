@@ -27,6 +27,8 @@ import {
 } from "@/lib/autopilot/perfil";
 import { resolverFormato } from "@/lib/conteudo";
 import { gerarDocumentoCompleto } from "@/lib/gerar-documento";
+import { promptDeEmergencia } from "@/lib/conteudo";
+import { generateCarouselSlides } from "@/lib/langchain";
 import { criarProjeto } from "@/lib/estudio/armazenamento";
 import { slidesDoDocumento } from "@/lib/estudio/do-documento";
 import {
@@ -89,16 +91,34 @@ export async function POST(request: NextRequest) {
     tom: perfil.briefing.tom || undefined,
   }).catch(() => null);
 
-  if (!gerado) {
-    await registrarFalha(perfil.userId, "pipeline de geração não devolveu documento");
+  /**
+   * Plano B obrigatório, igual ao da rota interativa: o pipeline de 6 etapas
+   * aborta quando a etapa de PLANO não bate o schema (aconteceu em 30/11/2026 e
+   * matou o post do dia). Aqui cai na chamada direta com o prompt de emergência —
+   * carrossel um pouco menos sofisticado é melhor que dia sem post.
+   */
+  let slidesOriginais: { elements?: Element[] }[] | null = gerado
+    ? (gerado.documento.slides as { elements?: Element[] }[])
+    : null;
+
+  if (!slidesOriginais) {
+    const emergencia = promptDeEmergencia({ tema: pauta.tema, slides: SLIDES_DO_POST });
+    const direto = await generateCarouselSlides(pauta.tema, config.llmApiKey, emergencia).catch(
+      () => null,
+    );
+    slidesOriginais = (direto as { elements?: Element[] }[] | null) ?? null;
+  }
+
+  if (!slidesOriginais || slidesOriginais.length === 0) {
+    await registrarFalha(perfil.userId, "pipeline e plano B não devolveram documento");
     return NextResponse.json(
       { hoje, gerados: 0, restantes: elegiveis.length - 1, erro: "geracao" },
       { status: 502 },
     );
   }
 
-  const slides = slidesDoDocumento(gerado.documento.slides as { elements?: Element[] }[], SLIDES_DO_POST);
-  const publicacao = gerado.estrategia.publicacao;
+  const slides = slidesDoDocumento(slidesOriginais, SLIDES_DO_POST);
+  const publicacao = gerado?.estrategia.publicacao ?? null;
   const legenda = normalizarLegenda(publicacao?.legenda) || legendaDeReserva(slides);
   const hashtagsBrutas = normalizarHashtags(publicacao?.hashtags);
   const doModelo =
