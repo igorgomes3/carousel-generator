@@ -59,6 +59,7 @@ import {
 } from "@/lib/estudio/pautas-salvas";
 import { BlocoPublicacao } from "@/components/estudio/bloco-publicacao";
 import { PublicarInstagram } from "@/components/estudio/publicar-instagram";
+import { GerarLegenda, type PublicacaoGerada } from "@/components/estudio/gerar-legenda";
 import { imagemDeArquivo } from "@/lib/estudio/imagem-upload";
 import {
   CATEGORIAS,
@@ -799,6 +800,10 @@ export function Estudio() {
             logado={logado}
             repetirCapa={repetirCapa}
             onRepetirCapa={alternarRepetirCapa}
+            onPublicacaoGerada={(pub: PublicacaoGerada) => {
+              setCarrossel((atual) => (atual ? { ...atual, ...pub } : atual));
+              marcarSujo();
+            }}
           />
         )}
       </div>
@@ -1412,6 +1417,7 @@ function PassoPronto({
   onImagem,
   repetirCapa,
   onRepetirCapa,
+  onPublicacaoGerada,
   onEditar,
   onNovo,
   logado,
@@ -1443,6 +1449,8 @@ function PassoPronto({
   /** "Repetir a imagem da capa em todos os cards". */
   repetirCapa: boolean;
   onRepetirCapa: (ligada: boolean) => void;
+  /** Legenda gerada pela IA para um projeto que não tinha publicação. */
+  onPublicacaoGerada: (pub: PublicacaoGerada) => void;
   onEditar: (i: number, campo: keyof SlideCarrossel, valor: string) => void;
   onNovo: () => void;
   /** Sessão válida (W97): imagem por IA também é geração paga. */
@@ -1564,21 +1572,33 @@ function PassoPronto({
         </p>
       ) : null}
 
-      {/* Legenda + hashtags: a peça só está pronta para publicar com o texto. */}
+      {/*
+        Ordem pedida pelo produto: publicar primeiro, legenda depois. Quem abre o
+        projeto já decidiu publicar; o texto é o que se revisa em seguida.
+      */}
+      <PublicarInstagram
+        projetoId={carrossel.id}
+        legenda={carrossel.legenda}
+        hash={carrossel.hashtags}
+      />
+
+      {/* Legenda + hashtags. Sem texto, oferece gerar com a IA (antes só existia
+          o bloco e o usuário ficava sem caminho). */}
       {carrossel.legenda || (carrossel.hashtags?.length ?? 0) > 0 ? (
         <BlocoPublicacao
           legenda={carrossel.legenda}
           hashtags={carrossel.hashtags}
           melhorHorario={carrossel.melhorHorario}
         />
-      ) : null}
-
-      {/* Publicação direta (Zernio). Some sozinho quando o servidor não tem chave. */}
-      <PublicarInstagram
-        projetoId={carrossel.id}
-        legenda={carrossel.legenda}
-        hash={carrossel.hashtags}
-      />
+      ) : (
+        <GerarLegenda
+          projetoId={carrossel.id}
+          tema={carrossel.tema}
+          titulo={carrossel.titulo}
+          slides={carrossel.slides}
+          onGerada={onPublicacaoGerada}
+        />
+      )}
 
       {/* ---- Marca e estilo (issue #12) ---------------------------------- */} 
       <section
