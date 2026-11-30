@@ -5,19 +5,29 @@ A CONTENTX gera o carrossel; a Zernio publica. Esta é a integração que transf
 
 ## Ligar
 
-Duas variáveis no `.env.local` (e no servidor):
+**Pelo painel, como as chaves de IA.** `/admin` (só para quem está em
+`CARROSSEL_ADMINS`) → bloco **“Publicação no Instagram (Zernio)”**: chave da API,
+segredo do webhook e a URL que precisa estar cadastrada no provider. Salvar não
+publica nada nem faz chamada paga; o botão **Testar conexão** é que fala com a
+Zernio (`GET /v1/accounts`) e mostra status, latência e quantas contas existem.
+
+Ordem de resolução: tabela `config_zernio` (painel) → ambiente (`.env.local`).
+O `.env` continua valendo como herança, então nada que já estava configurado
+deixou de funcionar; apagar pelo painel (`__apagar__` na API) volta para o
+ambiente.
 
 ```
-ZERNIO_API_KEY=      # chave do workspace em zernio.com/dashboard/api-keys
-ZERNIO_WEBHOOK_SECRET=  # segredo que VOCÊ define ao criar o endpoint de webhook
+ZERNIO_API_KEY=…         # fallback; o valor do painel tem prioridade
+ZERNIO_WEBHOOK_SECRET=…  # idem
 ```
 
-Sem `ZERNIO_API_KEY` o produto continua igual: o bloco "Publicar no Instagram"
-não aparece e nada quebra. As rotas de publicação respondem `503 social_desligado`.
+Sem chave o produto continua igual: o bloco “Publicar no Instagram” não aparece
+e as rotas de publicação respondem `503 social_desligado`.
 
 Webhook: criar em `POST /v1/webhooks/settings` (ou no dashboard) apontando para
 `https://app.contentx.com.br/api/webhooks/zernio`, eventos `post.published`,
-`post.failed`, `account.connected`, `account.disconnected`, com o mesmo `secret`.
+`post.failed`, `account.connected`, `account.disconnected`, com o mesmo `secret`
+cadastrado no painel. A URL aparece na tela para copiar.
 
 ## Fluxo
 
@@ -47,6 +57,8 @@ Webhook: criar em `POST /v1/webhooks/settings` (ou no dashboard) apontando para
 
 ## Tabelas
 
+- `config_zernio` — chave da API e segredo do webhook (linha única, RLS sem
+  policy, só `service_role`; a tela recebe máscara, nunca o valor).
 - `contas_sociais` — conexão do usuário (RLS: dono lê; escrita só pelo servidor).
 - `posts_sociais` — cada envio, com `zernio_post_id`, status e permalink.
 - `webhook_eventos` — dedupe atômico por id de evento.
@@ -75,6 +87,12 @@ Webhook: criar em `POST /v1/webhooks/settings` (ou no dashboard) apontando para
 
 ### Segurança
 
-A chave foi colada em conversa. Recomendado rotacionar em zernio.com/dashboard/api-keys,
-gravando a nova no `.env.local` e no cofre; nada no código referencia a chave, só a
-variável de ambiente.
+A chave foi colada em conversa uma vez. Agora ela vive no banco (painel), não em
+arquivo lido por shell, e trocar/rotacionar é `Admin → Publicação no Instagram →
+Chave da API → Salvar → Testar conexão` — sem SSH. O `.env.local` continua com a
+cópia antiga como herança; ao rotacionar em zernio.com/dashboard/api-keys, grave a
+nova pelo painel e depois remova do `.env.local` e do cofre.
+
+Prova automatizada (24 asserções, inclui o discriminador “lê do banco, não do
+ambiente”): `node scripts/prova-zernio-admin.mjs`. Prints:
+`scripts/capturas-zernio-admin.mjs` → `screenshots/30-11/`.

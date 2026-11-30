@@ -21,6 +21,14 @@ import {
   mascararChave,
   type PatchConfig,
 } from "@/lib/ia/config";
+import {
+  ambienteZernio,
+  configZernioEfetiva,
+  gravarConfigZernio,
+  lerConfigZernio,
+  mascarar,
+  type PatchZernio,
+} from "@/lib/zernio/config";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +51,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ erro: "Apenas o administrador acessa esta área." }, { status: 403 });
   }
 
-  const [cfg, efetiva] = await Promise.all([lerConfigIA(), configEfetiva()]);
+  const [cfg, efetiva, cfgZernio, efetivaZernio] = await Promise.all([
+    lerConfigIA(),
+    configEfetiva(),
+    lerConfigZernio(),
+    configZernioEfetiva(),
+  ]);
+  const ambiente = ambienteZernio();
+  const base = (process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin).replace(/\/$/, "");
 
   return NextResponse.json(
     {
@@ -63,8 +78,27 @@ export async function GET(request: NextRequest) {
         // De onde cada valor veio, para a tela poder dizer a verdade: ambiente
         // herdado não é a mesma coisa que "definido aqui".
         origem: {
-          llmApiKey: cfg.llmApiKey ? "painel" : cfg.imagemApiKey || process.env.OPENAI_API_KEY ? "ambiente" : "nenhuma",
+          llmApiKey: cfg.llmApiKey ? "painel" : process.env.OPENAI_API_KEY ? "ambiente" : "nenhuma",
           imagemApiKey: cfg.imagemApiKey ? "painel" : process.env.OPENAI_API_KEY ? "ambiente" : "nenhuma",
+        },
+        // Publicação no Instagram (Zernio). Mesma disciplina: máscara e origem,
+        // nunca o valor — e a URL do webhook é mostrada para copiar no provider.
+        zernio: {
+          apiKeyMascara: mascarar(efetivaZernio.apiKey),
+          apiKeyDaTela: Boolean(cfgZernio.apiKey),
+          webhookSecretMascara: mascarar(efetivaZernio.webhookSecret),
+          webhookSecretDaTela: Boolean(cfgZernio.webhookSecret),
+          origem: {
+            apiKey: cfgZernio.apiKey ? "painel" : ambiente.apiKey ? "ambiente" : "nenhuma",
+            webhookSecret: cfgZernio.webhookSecret
+              ? "painel"
+              : ambiente.webhookSecret
+                ? "ambiente"
+                : "nenhuma",
+          },
+          webhookUrl: `${base}/api/webhooks/zernio`,
+          atualizadoPor: cfgZernio.atualizadoPor,
+          atualizadoEm: cfgZernio.atualizadoEm,
         },
         admins: process.env.CARROSSEL_ADMINS ?? "igorgomes@mail.com",
       },
@@ -99,6 +133,22 @@ export async function PUT(request: NextRequest) {
       { erro: `Não foi possível salvar a configuração: ${resultado.erro}` },
       { status: 502 },
     );
+  }
+
+  // Zernio: só grava quando algum campo veio no corpo. Mesmo tri-estado do bloco
+  // de IA — vazio mantém, `__apagar__` remove e a resolução volta ao ambiente.
+  const patchZernio: PatchZernio = {
+    apiKey: limpar(corpo.zernioApiKey),
+    webhookSecret: limpar(corpo.zernioWebhookSecret),
+  };
+  if (patchZernio.apiKey !== undefined || patchZernio.webhookSecret !== undefined) {
+    const salvo = await gravarConfigZernio(patchZernio, portao.sessao.usuario.email);
+    if (!salvo.ok) {
+      return NextResponse.json(
+        { erro: `Não foi possível salvar a publicação (Zernio): ${salvo.erro}` },
+        { status: 502 },
+      );
+    }
   }
 
   return NextResponse.json({ ok: true }, { headers: { "cache-control": "no-store" } });

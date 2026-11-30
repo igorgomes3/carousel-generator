@@ -14,7 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 
 import { atualizarPorPostZernio, registrarEvento } from "@/lib/social/repo";
-import { zernioConfigurado } from "@/lib/zernio/client";
+import { configZernioEfetiva } from "@/lib/zernio/config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,8 +29,9 @@ interface Payload {
 }
 
 export async function POST(request: NextRequest) {
-  const segredo = process.env.ZERNIO_WEBHOOK_SECRET?.trim();
-  if (!zernioConfigurado() || !segredo) {
+  const cfg = await configZernioEfetiva();
+  const segredo = cfg.webhookSecret;
+  if (!cfg.apiKey || !segredo) {
     // Sem configuração não há como validar assinatura; 503 faz a Zernio recolocar
     // na fila em vez de dead-letter imediato.
     return NextResponse.json({ ok: false, motivo: "nao_configurado" }, { status: 503 });

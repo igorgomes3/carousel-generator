@@ -6,7 +6,8 @@
  * como API única (`https://zernio.com/api/v1`), com um profile por cliente.
  *
  * Regras que este arquivo guarda:
- * - a chave vive só no servidor (`ZERNIO_API_KEY`); o navegador nunca fala com a
+ * - a chave vive só no servidor (painel `/admin` → tabela `config_zernio`, com
+ *   `ZERNIO_API_KEY` no `.env` como herança); o navegador nunca fala com a
  *   Zernio, só com as nossas rotas;
  * - toda chamada passa por `chamar()`, que normaliza erro em português e nunca
  *   vaza a chave na mensagem;
@@ -19,11 +20,31 @@
  * HMAC-SHA256 do corpo cru.
  */
 
+import { configZernioEfetiva } from "./config";
+
 const BASE = "https://zernio.com/api/v1";
 
-export function zernioConfigurado(): boolean {
-  return Boolean(process.env.ZERNIO_API_KEY?.trim());
+/**
+ * A publicação está ligada? Resolve a chave no banco e, se não houver, no
+ * ambiente — nessa ordem.
+ *
+ * Era síncrona lendo `process.env` e passaria a mentir agora que a chave pode
+ * viver só no painel. Assíncrona de propósito: quem esquecer o `await` não
+ * compila, em vez de esconder o erro em runtime.
+ */
+export async function zernioConfigurado(): Promise<boolean> {
+  const cfg = await configZernioEfetiva().catch(() => ({ apiKey: "", webhookSecret: "" }));
+  chaveAtual = cfg.apiKey.trim();
+  return Boolean(chaveAtual);
 }
+
+/**
+ * Chave resolvida da última leitura.
+ *
+ * `chamar()` chama `zernioConfigurado()` antes de montar os cabeçalhos, então
+ * `chave()` continua síncrona e não precisa reescrever o ponto de uso.
+ */
+let chaveAtual = "";
 
 export interface RespostaZernio<T> {
   ok: boolean;
@@ -40,16 +61,29 @@ interface Pedido {
   form?: FormData;
   /** Idempotency-Key nas escritas que não podem duplicar. */
   idempotencia?: string;
+  /** Teto de tempo da chamada. Só o teste do painel usa; o resto confia no default. */
+  timeoutMs?: number;
 }
 
 function chave(): string {
-  const k = process.env.ZERNIO_API_KEY?.trim();
-  if (!k) throw new Error("ZERNIO_API_KEY não configurada.");
+  const k = chaveAtual.trim();
+  if (!k) throw new Error("A chave da Zernio não está configurada.");
   return k;
 }
 
 /** Chamada crua, com erro legível. Nunca lança por status HTTP. */
-export async function chamar<T>({ metodo = "GET", caminho, corpo, form, idempotencia }: Pedido) {
+export async function chamar<T>({ metodo = "GET", caminho, corpo, form, idempotencia, timeoutMs }: Pedido) {
+  // Sem chave resolvida não há cabeçalho para montar; 503 é o que as rotas
+  // traduzem para "publicação desligada", em vez de um 401 confuso.
+  if (!(await zernioConfigurado())) {
+    return {
+      ok: false,
+      status: 503,
+      dados: null,
+      erro: "A chave da Zernio não está configurada.",
+    } as RespostaZernio<T>;
+  }
+
   const cabecalhos: Record<string, string> = { authorization: `Bearer ${chave()}` };
   if (!form) cabecalhos["content-type"] = "application/json";
   if (idempotencia) cabecalhos["idempotency-key"] = idempotencia;
@@ -61,6 +95,7 @@ export async function chamar<T>({ metodo = "GET", caminho, corpo, form, idempote
       headers: cabecalhos,
       body: form ?? (corpo === undefined ? undefined : JSON.stringify(corpo)),
       cache: "no-store",
+      ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
     });
   } catch {
     return { ok: false, status: 0, dados: null, erro: "A Zernio não respondeu. Tente de novo." } as RespostaZernio<T>;
@@ -95,7 +130,7 @@ function traduzirErro(status: number, detalhe: string | undefined): string {
     return "A conta da Zernio está sem cobrança configurada, então a publicação está bloqueada.";
   }
   if (status === 401 || status === 403) {
-    return "A chave da Zernio foi recusada. Confira ZERNIO_API_KEY no servidor.";
+    return "A chave da Zernio foi recusada. Confira a chave em Admin → Publicação no Instagram.";
   }
   if (status === 429) {
     return "A Zernio pediu para esperar um pouco (limite de requisições). Tente em instantes.";
@@ -273,4 +308,36 @@ export async function criarPost(
 /** Retira do ar um post publicado (suporte varia por plataforma). */
 export async function despublicar(postId: string): Promise<RespostaZernio<unknown>> {
   return chamar({ metodo: "POST", caminho: `/posts/${encodeURIComponent(postId)}/unpublish`, corpo: {} });
+}
+
+/* ------------------------------------------------------------------ */
+/* Diagnóstico do painel                                               */
+/* ------------------------------------------------------------------ */
+
+export interface ResultadoTeste {
+  ok: boolean;
+  status: number;
+  latenciaMs: number;
+  /** Quantas contas o workspace já conectou (0 é estado válido, não erro). */
+  contas: number;
+  erro: string | null;
+}
+
+/**
+ * Prova que a credencial salva funciona — chamada REAL, não validação de formato.
+ *
+ * Teste que só confere o formato da string aprova chave revogada, e a falha
+ * aparece depois, na primeira publicação do cliente. `GET /accounts` é o
+ * endpoint mais barato que exige a chave e não cria nada.
+ */
+export async function testarConexao(): Promise<ResultadoTeste> {
+  const inicio = Date.now();
+  const res = await chamar<{ accounts?: unknown[] }>({ caminho: "/accounts", timeoutMs: 8000 });
+  return {
+    ok: res.ok,
+    status: res.status,
+    latenciaMs: Date.now() - inicio,
+    contas: Array.isArray(res.dados?.accounts) ? (res.dados?.accounts?.length ?? 0) : 0,
+    erro: res.erro,
+  };
 }

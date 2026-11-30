@@ -1,0 +1,31 @@
+[
+ {
+  "sufixo": "1440",
+  "h1": "Chaves e integrações",
+  "blocoZernio": true,
+  "urlWebhook": "https://app.contentx.com.br/api/webhooks/zernio"
+ },
+ {
+  "sufixo": "teste",
+  "resultado": "Zernio respondeu 200 em 339 ms · 0 conta(s) conectada(s) · chave do painel"
+ },
+ {
+  "sufixo": "390",
+  "h1": "Chaves e integrações",
+  "blocoZernio": true,
+  "urlWebhook": "https://app.contentx.com.br/api/webhooks/zernio"
+ },
+ {
+  "sufixo": "medidas-390",
+  "copiar": {
+   "w": 77,
+   "h": 57
+  },
+  "testar": {
+   "w": 146,
+   "h": 44
+  },
+  "urlTransborda": false,
+  "urlAltura": 57
+ }
+]

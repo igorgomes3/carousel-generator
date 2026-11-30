@@ -25,6 +25,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { carregarUsuario, type UsuarioCarrossel } from "@/lib/auth/sessao";
 
+type Origem = "painel" | "ambiente" | "nenhuma";
+
+interface EstadoZernio {
+  apiKeyMascara: string | null;
+  apiKeyDaTela: boolean;
+  webhookSecretMascara: string | null;
+  webhookSecretDaTela: boolean;
+  origem: { apiKey: Origem; webhookSecret: Origem };
+  webhookUrl: string;
+  atualizadoPor: string | null;
+  atualizadoEm: string | null;
+}
+
 interface Estado {
   llmBaseUrl: string;
   llmModel: string;
@@ -37,7 +50,16 @@ interface Estado {
   atualizadoPor: string | null;
   atualizadoEm: string | null;
   origem: { llmApiKey: string; imagemApiKey: string };
+  /** Ausente em servidor antigo; a tela avisa em vez de quebrar. */
+  zernio?: EstadoZernio;
   admins: string;
+}
+
+/** Texto da origem — a tela diz de onde vem a credencial em uso, não "configurado". */
+function rotuloOrigem(origem: Origem | undefined): string {
+  if (origem === "painel") return "painel";
+  if (origem === "ambiente") return "ambiente (.env)";
+  return "nenhuma";
 }
 
 const COR = {
@@ -86,6 +108,12 @@ export default function AdminPage() {
   const [imagemBaseUrl, setImagemBaseUrl] = useState("");
   const [imagemModel, setImagemModel] = useState("");
   const [imagemApiKey, setImagemApiKey] = useState("");
+  // Zernio: as duas credenciais da publicação no Instagram.
+  const [zernioApiKey, setZernioApiKey] = useState("");
+  const [zernioWebhookSecret, setZernioWebhookSecret] = useState("");
+  const [testando, setTestando] = useState(false);
+  const [teste, setTeste] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [copiado, setCopiado] = useState(false);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -128,9 +156,21 @@ export default function AdminPage() {
       imagemBaseUrl.trim() !== estado.imagemBaseUrl ||
       imagemModel.trim() !== estado.imagemModel ||
       llmApiKey.trim() !== "" ||
-      imagemApiKey.trim() !== ""
+      imagemApiKey.trim() !== "" ||
+      zernioApiKey.trim() !== "" ||
+      zernioWebhookSecret.trim() !== ""
     );
-  }, [estado, llmBaseUrl, llmModel, imagemBaseUrl, imagemModel, llmApiKey, imagemApiKey]);
+  }, [
+    estado,
+    llmBaseUrl,
+    llmModel,
+    imagemBaseUrl,
+    imagemModel,
+    llmApiKey,
+    imagemApiKey,
+    zernioApiKey,
+    zernioWebhookSecret,
+  ]);
 
   async function salvar() {
     if (salvando) return;
@@ -146,6 +186,8 @@ export default function AdminPage() {
     // Chave só vai se foi digitada — vazio significa "manter a atual".
     if (llmApiKey.trim()) corpo.llmApiKey = llmApiKey.trim();
     if (imagemApiKey.trim()) corpo.imagemApiKey = imagemApiKey.trim();
+    if (zernioApiKey.trim()) corpo.zernioApiKey = zernioApiKey.trim();
+    if (zernioWebhookSecret.trim()) corpo.zernioWebhookSecret = zernioWebhookSecret.trim();
 
     const res = await fetch("/api/admin/config", {
       method: "PUT",
@@ -162,9 +204,58 @@ export default function AdminPage() {
 
     setLlmApiKey("");
     setImagemApiKey("");
+    setZernioApiKey("");
+    setZernioWebhookSecret("");
+    setTeste(null);
     setAviso({ tipo: "ok", texto: "Configuração salva. Vale para todos os usuários." });
     setSalvando(false);
     carregar();
+  }
+
+  /**
+   * Teste REAL da credencial salva (`GET /v1/accounts` no servidor).
+   *
+   * Usa o que está gravado, não o que está digitado no campo: salvar primeiro é
+   * o que separa "a chave que eu colei é boa" de "a chave que está no banco é
+   * boa" — e é a segunda que publica.
+   */
+  async function testar() {
+    if (testando) return;
+    setTestando(true);
+    setTeste(null);
+    const res = await fetch("/api/admin/zernio/teste", { method: "POST" });
+    const dados = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      status?: number;
+      latenciaMs?: number;
+      contas?: number;
+      erro?: string | null;
+      origem?: Origem;
+    };
+    setTestando(false);
+    if (!res.ok) {
+      setTeste({ ok: false, texto: dados.erro ?? `Não foi possível testar (HTTP ${res.status}).` });
+      return;
+    }
+    setTeste(
+      dados.ok
+        ? {
+            ok: true,
+            texto: `Zernio respondeu ${dados.status} em ${dados.latenciaMs} ms · ${dados.contas ?? 0} conta(s) conectada(s) · chave do ${rotuloOrigem(dados.origem)}`,
+          }
+        : { ok: false, texto: dados.erro ?? `A Zernio recusou a chamada (HTTP ${dados.status}).` },
+    );
+  }
+
+  async function copiarUrl(url: string) {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      setCopiado(false);
+    }
   }
 
   if (negado) {
@@ -204,10 +295,11 @@ export default function AdminPage() {
       <div className="mx-auto w-full max-w-[1100px] px-4 pb-24 pt-6 sm:px-6">
         <header className="mb-6">
           <h1 className="text-[26px] font-bold leading-tight sm:text-[30px]" style={{ color: COR.tinta }}>
-            Chaves de IA
+            Chaves e integrações
           </h1>
           <p className="mt-1 max-w-[560px] text-[14px]" style={{ color: COR.suave }}>
-            O que estiver aqui é herdado por todos os usuários. Nenhum cliente configura chave.
+            Chaves de IA e credenciais de publicação. O que estiver aqui vale para todo o produto e
+            é herdado por todos os usuários — nenhum cliente configura chave.
           </p>
         </header>
 
@@ -328,6 +420,122 @@ export default function AdminPage() {
               </div>
             </section>
 
+            <section
+              className="rounded-2xl bg-white p-4 sm:p-5"
+              style={{ border: `1px solid ${COR.linha}` }}
+            >
+              <h2 className="text-[15px] font-semibold" style={{ color: COR.tinta }}>
+                Publicação no Instagram (Zernio)
+              </h2>
+              <p className="mt-1 max-w-[640px] text-[13px]" style={{ color: COR.suave }}>
+                Liga o botão “Publicar no Instagram” no resultado do carrossel. Chave da API:{" "}
+                <strong>{rotuloOrigem(estado?.zernio?.origem.apiKey)}</strong>{" "}
+                {estado?.zernio?.apiKeyMascara ?? ""} · Segredo do webhook:{" "}
+                <strong>{rotuloOrigem(estado?.zernio?.origem.webhookSecret)}</strong>{" "}
+                {estado?.zernio?.webhookSecretMascara ?? ""}
+              </p>
+
+              <div className="mt-4 grid gap-3">
+                <label className="grid gap-1">
+                  <Rotulo>Chave da API</Rotulo>
+                  <Input
+                    type="password"
+                    value={zernioApiKey}
+                    onChange={(e) => setZernioApiKey(e.target.value)}
+                    placeholder={estado?.zernio?.apiKeyMascara ?? "cole a chave do painel da Zernio"}
+                    autoComplete="new-password"
+                    spellCheck={false}
+                  />
+                  <span className="text-[12px]" style={{ color: COR.fraco }}>
+                    Deixe em branco para manter a atual.
+                  </span>
+                </label>
+
+                <label className="grid gap-1">
+                  <Rotulo>Segredo do webhook</Rotulo>
+                  <Input
+                    type="password"
+                    value={zernioWebhookSecret}
+                    onChange={(e) => setZernioWebhookSecret(e.target.value)}
+                    placeholder={
+                      estado?.zernio?.webhookSecretMascara ?? "mesmo segredo cadastrado no webhook"
+                    }
+                    autoComplete="new-password"
+                    spellCheck={false}
+                  />
+                  <span className="text-[12px]" style={{ color: COR.fraco }}>
+                    Assina os avisos de publicação (HMAC-SHA256 do corpo). Em branco mantém o atual.
+                  </span>
+                </label>
+
+                <div className="grid gap-1">
+                  <Rotulo>URL do webhook</Rotulo>
+                  <div className="flex flex-wrap items-stretch gap-2">
+                    <code
+                      className="min-h-[44px] flex-1 rounded-xl px-3 py-2.5 text-[13px]"
+                      style={{
+                        backgroundColor: "#F5F4F1",
+                        color: COR.tinta,
+                        border: `1px solid ${COR.linha}`,
+                        // Quebra em ponto lógico: `break-all` partia o TLD
+                        // (`.b` / `r`) e lia como URL truncada.
+                        overflowWrap: "anywhere",
+                        wordBreak: "normal",
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      {estado?.zernio?.webhookUrl ?? "—"}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void copiarUrl(estado?.zernio?.webhookUrl ?? "")}
+                      className="min-h-[44px] rounded-xl px-4 py-2.5 text-[13px] font-semibold"
+                      style={{
+                        backgroundColor: "#FFFFFF",
+                        color: COR.tinta,
+                        border: `1px solid ${COR.linha}`,
+                      }}
+                    >
+                      {copiado ? "Copiado" : "Copiar"}
+                    </button>
+                  </div>
+                  <span className="text-[12px]" style={{ color: COR.fraco }}>
+                    É esta a URL cadastrada no provider; confira antes de trocar o segredo.
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void testar()}
+                  disabled={testando}
+                  className="min-h-[44px] rounded-xl px-4 py-2.5 text-[14px] font-semibold disabled:opacity-60"
+                  style={{
+                    backgroundColor: "#FFFFFF",
+                    color: COR.tinta,
+                    border: `1px solid ${COR.linha}`,
+                  }}
+                >
+                  {testando ? "Testando…" : "Testar conexão"}
+                </button>
+                {teste ? (
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="text-[12.5px] font-medium"
+                    style={{ color: teste.ok ? COR.ok : COR.erro }}
+                  >
+                    {teste.texto}
+                  </span>
+                ) : (
+                  <span className="text-[12px]" style={{ color: COR.fraco }}>
+                    Faz uma chamada real à Zernio com a chave salva — salve antes de testar.
+                  </span>
+                )}
+              </div>
+            </section>
+
             <div className="flex flex-wrap items-center gap-3">
               {/*
                 Botão com cor própria: o `primary` do tema é lavanda clara e o
@@ -360,6 +568,9 @@ export default function AdminPage() {
                   void carregar();
                   setLlmApiKey("");
                   setImagemApiKey("");
+                  setZernioApiKey("");
+                  setZernioWebhookSecret("");
+                  setTeste(null);
                   router.refresh();
                 }}
                 disabled={salvando}

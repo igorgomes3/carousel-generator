@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${base}/login?de=/projetos`);
   }
 
-  if (!zernioConfigurado()) {
+  if (!(await zernioConfigurado())) {
     return NextResponse.redirect(`${base}/projetos?social=erro&motivo=desligado`);
   }
 

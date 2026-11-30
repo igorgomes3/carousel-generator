@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   const portao = await exigirSessao(request);
   if (!portao.ok) return portao.resposta;
 
-  const configurado = zernioConfigurado();
+  const configurado = await zernioConfigurado();
   const conta = configurado ? await lerContaDoUsuario(portao.sessao).catch(() => null) : null;
 
   return NextResponse.json(

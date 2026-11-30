@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   const portao = await exigirSessao(request);
   if (!portao.ok) return portao.resposta;
 
-  if (!zernioConfigurado()) {
+  if (!(await zernioConfigurado())) {
     return NextResponse.json(
       { erro: "A publicação no Instagram ainda não está ligada neste servidor.", codigo: "social_desligado" },
       { status: 503 },
