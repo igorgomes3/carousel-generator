@@ -3,20 +3,27 @@
 /**
  * "Publicar no Instagram" — a ponte entre o carrossel pronto e a Zernio.
  *
- * Três estados, e o produto só mostra o que existe:
- * - publicação desligada no servidor (sem chave da Zernio) → o bloco não aparece;
- * - conta não conectada → um botão que abre o OAuth do Instagram;
- * - conectado → publicar agora ou agendar.
+ * Estados: publicação desligada (bloco não aparece), conta não conectada (botão
+ * de OAuth) e conectado (publicar agora ou agendar).
  *
- * As imagens vão como data URL: o PNG nasce no navegador (html-to-image) e o
- * servidor decodifica antes de subir para a Zernio. Quando o projeto já foi salvo,
- * o slide guarda um caminho (`/api/projetos/<id>/arquivos/<n>`), e o componente
- * busca esse caminho para transformar de volta em data URL — mesma origem, cookie
- * de sessão vale.
+ * ## Por que o fluxo é dividido em três etapas
+ *
+ * Antes, um único POST fazia rasterizar + subir + criar o post, e a tela ficava
+ * em "Enviando..." sem sinal de vida por 30 a 40 segundos — o usuário achava que
+ * tinha travado. Agora o navegador:
+ *
+ *   1. rasteriza cada card (`cardComoDataUrl`, com progresso "card i de N");
+ *   2. sobe cada um em `/api/social/midia` (uma chamada por imagem);
+ *   3. cria o post em `/api/social/post`.
+ *
+ * Cada etapa move a barra de progresso com fato, não com animação de enfeite.
+ * A confirmação saiu do `window.confirm` e virou modal do produto, porque o
+ * Instagram não permite apagar post publicado pela API.
  */
 import { useCallback, useEffect, useState } from "react";
 
 import { cardComoDataUrl } from "@/lib/estudio/exportar";
+import { ModalConfirmar, OverlayPublicacao, type FasePublicacao } from "@/components/estudio/publicacao-ui";
 
 const COR = {
   tinta: "#0B1220",
@@ -34,19 +41,15 @@ interface EstadoSocial {
   username: string | null;
 }
 
-/**
- * Rasteriza os cards como o download faria.
- *
- * O post do Instagram precisa da peça composta (texto sobre fundo). Antes esta
- * função pegava `slide.imagem` — a FOTO de capa — e o carrossel publicado sairia
- * sem título e sem texto.
- */
-async function cardsCompostos(): Promise<string[]> {
-  const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-card-export]"));
+/** Rasteriza os cards do palco de export, um por um, avisando o progresso. */
+async function cardsCompostos(aoAndar?: (feitos: number, total: number) => void): Promise<string[]> {
+  const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-card-export]")).slice(0, 20);
+  aoAndar?.(0, nodes.length);
   const urls: string[] = [];
-  for (const node of nodes.slice(0, 20)) {
-    const url = await cardComoDataUrl(node);
+  for (let i = 0; i < nodes.length; i += 1) {
+    const url = await cardComoDataUrl(nodes[i]);
     if (url) urls.push(url);
+    aoAndar?.(i + 1, nodes.length);
   }
   return urls;
 }
@@ -61,11 +64,13 @@ export function PublicarInstagram({
   hash?: string[];
 }) {
   const [estado, setEstado] = useState<EstadoSocial | null>(null);
-  const [ocupado, setOcupado] = useState(false);
+  const [conectando, setConectando] = useState(false);
   const [agendar, setAgendar] = useState("");
-  const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string; link?: string } | null>(
-    null,
-  );
+  const [confirmando, setConfirmando] = useState(false);
+  const [fase, setFase] = useState<FasePublicacao | null>(null);
+  const [progresso, setProgresso] = useState({ atual: 0, total: 0 });
+  const [resultado, setResultado] = useState<{ permalink?: string | null; agendadoPara?: string | null }>({});
+  const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -81,35 +86,55 @@ export function PublicarInstagram({
   }, []);
 
   const conectar = useCallback(async () => {
-    setOcupado(true);
-    setAviso(null);
+    setConectando(true);
+    setErro(null);
     const res = await fetch("/api/social/conectar", { method: "POST" });
     const dados = (await res.json().catch(() => ({}))) as { authUrl?: string; erro?: string };
     if (!res.ok || !dados.authUrl) {
-      setAviso({ tipo: "erro", texto: dados.erro ?? "Não foi possível abrir a conexão." });
-      setOcupado(false);
+      setErro(dados.erro ?? "Não foi possível abrir a conexão.");
+      setConectando(false);
       return;
     }
     window.location.href = dados.authUrl;
   }, []);
 
   const publicar = useCallback(async () => {
-    setOcupado(true);
-    setAviso(null);
+    setConfirmando(false);
+    setErro(null);
+    setResultado({});
+    setProgresso({ atual: 0, total: 0 });
+    setFase("preparando");
+
     try {
-      const dataUrls = await cardsCompostos();
-      if (dataUrls.length === 0) {
-        throw new Error("Não foi possível preparar os cards para publicar.");
+      const cards = await cardsCompostos((feitos, total) => setProgresso({ atual: feitos, total }));
+      if (cards.length === 0) throw new Error("Não foi possível preparar os cards para publicar.");
+
+      setFase("enviando");
+      setProgresso({ atual: 0, total: cards.length });
+      const urls: string[] = [];
+      for (let i = 0; i < cards.length; i += 1) {
+        const res = await fetch("/api/social/midia", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ imagem: cards[i], nome: `card-${String(i + 1).padStart(2, "0")}.png` }),
+        });
+        const dados = (await res.json().catch(() => ({}))) as { url?: string; erro?: string };
+        if (!res.ok || !dados.url) {
+          throw new Error(dados.erro ?? `Falha ao enviar o card ${i + 1}.`);
+        }
+        urls.push(dados.url);
+        setProgresso({ atual: i + 1, total: cards.length });
       }
 
+      setFase("publicando");
       const texto = [legenda?.trim(), (hash ?? []).join(" ")].filter(Boolean).join("\n\n");
-      const res = await fetch("/api/social/publicar", {
+      const res = await fetch("/api/social/post", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           projetoId,
           legenda: texto,
-          imagens: dataUrls,
+          urls,
           agendarPara: agendar ? new Date(agendar).toISOString() : null,
         }),
       });
@@ -118,28 +143,28 @@ export function PublicarInstagram({
         agendadoPara?: string | null;
         erro?: string;
       };
-      if (!res.ok) {
-        setAviso({ tipo: "erro", texto: dados.erro ?? "A publicação falhou." });
-      } else if (dados.agendadoPara) {
-        setAviso({
-          tipo: "ok",
-          texto: `Agendado para ${new Date(dados.agendadoPara).toLocaleString("pt-BR")}.`,
-        });
-      } else {
-        setAviso({
-          tipo: "ok",
-          texto: "Publicado no Instagram.",
-          link: dados.permalink ?? undefined,
-        });
-      }
+      if (!res.ok) throw new Error(dados.erro ?? "A publicação falhou.");
+
+      setResultado({ permalink: dados.permalink ?? null, agendadoPara: dados.agendadoPara ?? null });
+      setFase("sucesso");
     } catch (e) {
-      setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : "A publicação falhou." });
-    } finally {
-      setOcupado(false);
+      // `fetch` cru lança "Failed to fetch" — texto de máquina, em inglês, que não
+      // diz o que fazer. Traduzimos o caso de rede; o resto já vem em português
+      // das nossas rotas.
+      const bruto = e instanceof Error ? e.message : "";
+      const rede = /failed to fetch|networkerror|load failed/i.test(bruto);
+      setErro(
+        rede
+          ? "Perdemos a conexão durante o envio. Verifique a internet e tente de novo."
+          : bruto || "A publicação falhou.",
+      );
+      setFase("erro");
     }
   }, [agendar, hash, legenda, projetoId]);
 
   if (!estado?.configurado) return null;
+
+  const ocupado = fase !== null && fase !== "sucesso" && fase !== "erro";
 
   return (
     <section
@@ -167,11 +192,11 @@ export function PublicarInstagram({
           <button
             type="button"
             onClick={() => void conectar()}
-            disabled={ocupado}
+            disabled={conectando}
             className="mt-3 min-h-[44px] rounded-xl px-4 py-2.5 text-[14px] font-semibold text-white disabled:opacity-60"
             style={{ backgroundColor: COR.acao }}
           >
-            {ocupado ? "Abrindo..." : "Conectar Instagram"}
+            {conectando ? "Abrindo..." : "Conectar Instagram"}
           </button>
         </>
       ) : (
@@ -180,8 +205,8 @@ export function PublicarInstagram({
             O carrossel sobe com a legenda e as hashtags deste projeto. Sem data, publica agora.
           </p>
           <p className="mt-1 text-[12px]" style={{ color: COR.fraco }}>
-            O Instagram não permite apagar pela API um post já publicado — confira os cards antes de
-            enviar. Remover depois só pelo aplicativo do Instagram.
+            O Instagram não permite apagar pela API um post já publicado. Remover depois só pelo
+            aplicativo do Instagram.
           </p>
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <label className="grid gap-1">
@@ -203,38 +228,46 @@ export function PublicarInstagram({
                   void publicar();
                   return;
                 }
-                const ok = window.confirm(
-                  "Publicar agora no Instagram? O post vai ao ar na hora e não pode ser apagado pela API depois.",
-                );
-                if (ok) void publicar();
+                setConfirmando(true);
               }}
               disabled={ocupado}
               className="min-h-[44px] rounded-xl px-4 py-2.5 text-[14px] font-semibold text-white disabled:opacity-60"
               style={{ backgroundColor: COR.acao }}
             >
-              {ocupado ? "Enviando..." : agendar ? "Agendar publicação" : "Publicar agora"}
+              {agendar ? "Agendar publicação" : "Publicar agora"}
             </button>
           </div>
         </>
       )}
 
-      {aviso ? (
-        <p
-          role="status"
-          aria-live="polite"
-          className="mt-2 text-[13px] font-semibold"
-          style={{ color: aviso.tipo === "ok" ? COR.ok : COR.erro }}
-        >
-          {aviso.texto}
-          {aviso.link ? (
-            <>
-              {" "}
-              <a href={aviso.link} target="_blank" rel="noreferrer" className="underline">
-                abrir post
-              </a>
-            </>
-          ) : null}
+      {erro && !fase ? (
+        <p role="alert" className="mt-2 text-[13px] font-semibold" style={{ color: COR.erro }}>
+          {erro}
         </p>
+      ) : null}
+
+      <ModalConfirmar
+        aberto={confirmando}
+        titulo="Publicar agora no Instagram?"
+        descricao={`O carrossel vai ao ar na hora${estado.username ? ` em @${estado.username}` : ""}, com legenda e hashtags. O Instagram não permite apagar pela API depois — a remoção é só pelo aplicativo.`}
+        rotuloConfirmar="Publicar agora"
+        onConfirmar={() => void publicar()}
+        onCancelar={() => setConfirmando(false)}
+      />
+
+      {fase ? (
+        <OverlayPublicacao
+          fase={fase}
+          atual={progresso.atual}
+          total={progresso.total}
+          permalink={resultado.permalink ?? null}
+          agendadoPara={resultado.agendadoPara ?? null}
+          erro={erro}
+          onFechar={() => {
+            setFase(null);
+            setProgresso({ atual: 0, total: 0 });
+          }}
+        />
       ) : null}
     </section>
   );
