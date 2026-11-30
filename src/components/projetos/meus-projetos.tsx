@@ -387,8 +387,51 @@ function LinhaDoProjeto({
               </span>
             ) : null}
           </div>
+          {/*
+            Legenda e hashtags na lista: são o que a pessoa leva para o Instagram.
+            Antes a tela só dizia quantos cards existiam, e a legenda já escrita
+            ficava invisível — obrigava a abrir o projeto para saber se estava lá.
+          */}
+          {projeto.legenda ? (
+            <p
+              className="mt-1 text-[13px] leading-snug [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:[display:block] sm:truncate"
+              style={{ color: COR.textoSecundario }}
+            >
+              {projeto.legenda}
+            </p>
+          ) : (
+            <p className="mt-1 text-[12px]" style={{ color: COR.fraco }}>
+              Sem legenda: abra o projeto para gerar a legenda e as hashtags.
+            </p>
+          )}
+
+          {projeto.hashtags && projeto.hashtags.length > 0 ? (
+            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px]" style={{ color: COR.acao }}>
+              {projeto.hashtags.slice(0, 4).map((tag) => (
+                <span key={tag}>{tag}</span>
+              ))}
+              {projeto.hashtags.length > 4 ? (
+                <span style={{ color: COR.fraco }}>+{projeto.hashtags.length - 4}</span>
+              ) : null}
+            </p>
+          ) : null}
+
           {/* Uma linha só: "3 cards · Salvo às 14:32" responde quantidade e
               quando mexi. Duas linhas diziam a mesma hora duas vezes. */}
+          {projeto.legenda ? (
+            <button
+              type="button"
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText([projeto.legenda, (projeto.hashtags ?? []).join(" ")].filter(Boolean).join("\n\n"))
+              }
+              className="mt-1 text-[12px] font-semibold underline"
+              style={{ color: COR.acao }}
+            >
+              Copiar legenda e hashtags
+            </button>
+          ) : null}
+
           <p className="mt-0.5 truncate text-[13px] tabular-nums" style={{ color: COR.textoSecundario }}>
             {contagemDeCards(projeto.slides)} ·{" "}
             {projeto.origem === "autopilot" && projeto.dataReferencia

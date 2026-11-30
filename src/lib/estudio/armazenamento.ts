@@ -115,6 +115,8 @@ function resumoDe(projeto: ProjetoSalvo): ResumoProjeto {
     capa,
     ...(projeto.origem === "autopilot" ? { origem: "autopilot" as const } : {}),
     ...(projeto.dataReferencia ? { dataReferencia: projeto.dataReferencia } : {}),
+    ...(projeto.legenda ? { legenda: projeto.legenda } : {}),
+    ...(projeto.hashtags && projeto.hashtags.length > 0 ? { hashtags: projeto.hashtags } : {}),
   };
 }
 

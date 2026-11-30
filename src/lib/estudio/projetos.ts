@@ -64,6 +64,13 @@ export interface ResumoProjeto {
   origem?: "manual" | "autopilot";
   /** Dia do post automático (`YYYY-MM-DD`). */
   dataReferencia?: string;
+  /**
+   * Publicação do projeto: a lista mostra a legenda e as hashtags porque é o que
+   * a pessoa leva para o Instagram. Sem isso, "Meus projetos" só sabia dizer
+   * quantos cards existem — e a legenda já escrita ficava invisível.
+   */
+  legenda?: string;
+  hashtags?: string[];
 }
 
 export const NOME_SEM_TITULO = "Carrossel sem título";
