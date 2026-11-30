@@ -60,3 +60,21 @@ Webhook: criar em `POST /v1/webhooks/settings` (ou no dashboard) apontando para
    banco.
 5. Repetir o mesmo publish duas vezes: a segunda deve ser bloqueada pela dedupe de
    conteúdo (24 h), não duplicar o post.
+
+## Estado em 27/11/2026
+
+- Chave e segredo configurados no servidor (`.env.local`, 600; cópia no cofre do projeto).
+- Endpoint de webhook criado no provider: `https://app.contentx.com.br/api/webhooks/zernio`,
+  eventos `post.published`, `post.failed`, `account.connected`, `account.disconnected`
+  (id `6b0dc570f447c80769932d65`).
+- Provas executadas: `GET /v1/accounts` 200; `POST /v1/media/upload-direct` 200 com URL
+  pública; `POST /api/social/conectar` devolveu `authUrl` do Instagram; webhook assinado
+  200, reenvio do mesmo id devolve `duplicado: true`, assinatura falsa 400.
+- Pendente: concluir o OAuth de um Instagram Business/Creator (ação humana) e então
+  publicar o primeiro carrossel de verdade.
+
+### Segurança
+
+A chave foi colada em conversa. Recomendado rotacionar em zernio.com/dashboard/api-keys,
+gravando a nova no `.env.local` e no cofre; nada no código referencia a chave, só a
+variável de ambiente.
