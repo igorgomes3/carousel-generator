@@ -331,6 +331,14 @@ export function Estudio() {
          */
         arroba: projeto.arroba,
         estilo: projeto.estilo,
+        /**
+         * Publicação do projeto. Faltava aqui: abrir um carrossel salvo perdia a
+         * legenda e as hashtags, e a tela de resultado (que mostra o bloco de
+         * publicação) ficava vazia mesmo com o texto gravado no banco.
+         */
+        legenda: projeto.legenda,
+        hashtags: projeto.hashtags,
+        melhorHorario: projeto.melhorHorario,
       });
       // Passo 2 espelha o projeto aberto: a quantidade e as fotos que ele tem.
       setQuantidade(limitarQuantidade(projeto.slides.length));
