@@ -177,7 +177,7 @@ export function PublicarInstagram({
       ) : (
         <>
           <p className="mt-1 text-[13px]" style={{ color: COR.suave }}>
-            O carrossel sobe com a legenda e as hashtags acima. Sem data, publica agora.
+            O carrossel sobe com a legenda e as hashtags deste projeto. Sem data, publica agora.
           </p>
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <label className="grid gap-1">
