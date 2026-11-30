@@ -31,6 +31,8 @@ const LIVRES = [
   // quando o modo manutenção está ligado (senão vira laço: /login → /manutencao
   // → /login?de=/manutencao).
   /^\/manutencao/,
+  // Webhook da Zernio: autenticado por HMAC na própria rota, não por sessão.
+  /^\/api\/webhooks\//,
   // Link público: o token é a credencial, e quem abre não tem conta.
   /^\/p\//,
   /^\/_next\//,

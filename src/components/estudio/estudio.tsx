@@ -58,6 +58,7 @@ import {
   salvarPautas,
 } from "@/lib/estudio/pautas-salvas";
 import { BlocoPublicacao } from "@/components/estudio/bloco-publicacao";
+import { PublicarInstagram } from "@/components/estudio/publicar-instagram";
 import { imagemDeArquivo } from "@/lib/estudio/imagem-upload";
 import {
   CATEGORIAS,
@@ -1563,6 +1564,14 @@ function PassoPronto({
           melhorHorario={carrossel.melhorHorario}
         />
       ) : null}
+
+      {/* Publicação direta (Zernio). Some sozinho quando o servidor não tem chave. */}
+      <PublicarInstagram
+        projetoId={carrossel.id}
+        legenda={carrossel.legenda}
+        hash={carrossel.hashtags}
+        imagens={carrossel.slides.map((s) => s.imagem)}
+      />
 
       {/* ---- Marca e estilo (issue #12) ---------------------------------- */} 
       <section
