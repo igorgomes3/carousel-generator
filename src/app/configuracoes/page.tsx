@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 
 import { TopoApp } from "@/components/carrosseis/topo-app";
 import { ChavesIA } from "@/components/conta/chaves-ia";
+import { ConexaoInstagram } from "@/components/conta/conexao-instagram";
 import { garantirSessao, usuarioAtual, type UsuarioCarrossel } from "@/lib/auth/sessao";
 
 const COR = {
@@ -330,6 +331,8 @@ export default function ConfiguracoesPage() {
               </form>
             )}
           </section>
+
+          <ConexaoInstagram />
 
           <ChavesIA />
         </div>

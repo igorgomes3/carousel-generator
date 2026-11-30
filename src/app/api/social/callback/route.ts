@@ -21,18 +21,18 @@ export async function GET(request: NextRequest) {
 
   const sessao = await sessaoDoPedido(request).catch(() => null);
   if (!sessao) {
-    return NextResponse.redirect(`${base}/login?de=/projetos`);
+    return NextResponse.redirect(`${base}/login?de=/configuracoes`);
   }
 
   if (!(await zernioConfigurado())) {
-    return NextResponse.redirect(`${base}/projetos?social=erro&motivo=desligado`);
+    return NextResponse.redirect(`${base}/configuracoes?social=erro&motivo=desligado`);
   }
 
   const query = request.nextUrl.search.replace(/^\?/, "");
   const concluida = await concluirConexao(query);
   if (!concluida.ok) {
     const motivo = encodeURIComponent(concluida.erro ?? "falha ao concluir");
-    return NextResponse.redirect(`${base}/projetos?social=erro&motivo=${motivo}`);
+    return NextResponse.redirect(`${base}/configuracoes?social=erro&motivo=${motivo}`);
   }
 
   // A conta pode vir no retorno ou só na listagem do profile; a listagem é a
@@ -48,9 +48,9 @@ export async function GET(request: NextRequest) {
   const username = concluida.dados?.username ?? instagram?.username ?? null;
 
   if (!accountId) {
-    return NextResponse.redirect(`${base}/projetos?social=erro&motivo=sem_conta`);
+    return NextResponse.redirect(`${base}/configuracoes?social=erro&motivo=sem_conta`);
   }
 
   await marcarContaConectada(sessao.usuario.id, accountId, username).catch(() => {});
-  return NextResponse.redirect(`${base}/projetos?social=ok`);
+  return NextResponse.redirect(`${base}/configuracoes?social=ok`);
 }
