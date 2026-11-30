@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
   const sessao = await sessaoDoPedido(request).catch(() => null);
   if (!sessao) return NextResponse.redirect(`${base}/login?de=/configuracoes`);
 
-  if (!zernioConfigurado()) {
+  if (!(await zernioConfigurado())) {
     return NextResponse.redirect(`${base}/configuracoes?social=erro&motivo=desligado`);
   }
 
