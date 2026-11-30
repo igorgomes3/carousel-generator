@@ -45,13 +45,57 @@ async function prontoParaRasterizar() {
   await new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok())));
 }
 
+/**
+ * Troca cada `<img>` do nó por um data URL, buscando com o cookie da sessão.
+ *
+ * Por que isto existe: as imagens do card vêm de `/api/projetos/<id>/arquivos/…`
+ * e o `html-to-image` tenta buscá-las por conta própria. Quando a página ainda
+ * está carregando (publicar logo depois de abrir o projeto), essa busca não
+ * termina a tempo e o rasterizador simplesmente **omite a foto** — o card sai
+ * com o gradiente e o texto, sem imagem. Foi exatamente o que apareceu no
+ * primeiro post real (30/11/2026).
+ *
+ * Buscando aqui, com `await` explícito e `credentials: "include"`, a imagem já
+ * entra no SVG como base64: nada depende de rede no momento do rasterizar.
+ */
+async function inlinarImagens(node: HTMLElement): Promise<void> {
+  const imagens = Array.from(node.querySelectorAll("img"));
+  await Promise.all(
+    imagens.map(async (img) => {
+      const src = img.getAttribute("src") ?? "";
+      if (!src || src.startsWith("data:")) {
+        await img.decode().catch(() => {});
+        return;
+      }
+      try {
+        const res = await fetch(src, { credentials: "include", cache: "no-store" });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        const dataUrl = await new Promise<string | null>((ok) => {
+          const leitor = new FileReader();
+          leitor.onload = () => ok(typeof leitor.result === "string" ? leitor.result : null);
+          leitor.onerror = () => ok(null);
+          leitor.readAsDataURL(blob);
+        });
+        if (!dataUrl) return;
+        img.setAttribute("src", dataUrl);
+        await img.decode().catch(() => {});
+      } catch {
+        /* imagem inacessível: melhor rasterizar sem ela do que falhar o card */
+      }
+    }),
+  );
+}
+
 async function cardParaBlob(node: HTMLElement): Promise<Blob | null> {
   try {
+    await inlinarImagens(node);
     const canvas = await toCanvas(node, {
       width: EXPORT_W,
       height: EXPORT_H,
       pixelRatio: 1,
-      cacheBust: true,
+      // Sem `cacheBust`: as imagens já estão inline; e a query extra só servia
+      // para furar cache de rede, que era justamente o caminho instável.
       skipFonts: false,
     });
     return await new Promise((ok) => canvas.toBlob(ok, "image/png"));
