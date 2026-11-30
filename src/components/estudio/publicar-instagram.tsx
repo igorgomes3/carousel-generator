@@ -16,6 +16,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 
+import { cardComoDataUrl } from "@/lib/estudio/exportar";
+
 const COR = {
   tinta: "#0B1220",
   suave: "#475467",
@@ -32,30 +34,31 @@ interface EstadoSocial {
   username: string | null;
 }
 
-async function comoDataUrl(src: string): Promise<string> {
-  if (src.startsWith("data:")) return src;
-  const res = await fetch(src, { cache: "no-store" });
-  if (!res.ok) throw new Error("Não foi possível ler a imagem de um dos cards.");
-  const blob = await res.blob();
-  return await new Promise<string>((ok, falha) => {
-    const leitor = new FileReader();
-    leitor.onload = () => ok(String(leitor.result ?? ""));
-    leitor.onerror = () => falha(new Error("Falha ao preparar a imagem."));
-    leitor.readAsDataURL(blob);
-  });
+/**
+ * Rasteriza os cards como o download faria.
+ *
+ * O post do Instagram precisa da peça composta (texto sobre fundo). Antes esta
+ * função pegava `slide.imagem` — a FOTO de capa — e o carrossel publicado sairia
+ * sem título e sem texto.
+ */
+async function cardsCompostos(): Promise<string[]> {
+  const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-card-export]"));
+  const urls: string[] = [];
+  for (const node of nodes.slice(0, 20)) {
+    const url = await cardComoDataUrl(node);
+    if (url) urls.push(url);
+  }
+  return urls;
 }
 
 export function PublicarInstagram({
   projetoId,
   legenda,
   hash,
-  imagens,
 }: {
   projetoId?: string;
   legenda?: string;
   hash?: string[];
-  /** Ordem dos cards; caminho ou data URL. */
-  imagens: (string | null)[];
 }) {
   const [estado, setEstado] = useState<EstadoSocial | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -91,16 +94,13 @@ export function PublicarInstagram({
   }, []);
 
   const publicar = useCallback(async () => {
-    const preenchidas = imagens.filter((i): i is string => Boolean(i));
-    if (preenchidas.length === 0) {
-      setAviso({ tipo: "erro", texto: "Gere ou envie as imagens dos cards antes de publicar." });
-      return;
-    }
     setOcupado(true);
     setAviso(null);
     try {
-      const dataUrls: string[] = [];
-      for (const src of preenchidas.slice(0, 20)) dataUrls.push(await comoDataUrl(src));
+      const dataUrls = await cardsCompostos();
+      if (dataUrls.length === 0) {
+        throw new Error("Não foi possível preparar os cards para publicar.");
+      }
 
       const texto = [legenda?.trim(), (hash ?? []).join(" ")].filter(Boolean).join("\n\n");
       const res = await fetch("/api/social/publicar", {
@@ -137,7 +137,7 @@ export function PublicarInstagram({
     } finally {
       setOcupado(false);
     }
-  }, [agendar, hash, imagens, legenda, projetoId]);
+  }, [agendar, hash, legenda, projetoId]);
 
   if (!estado?.configurado) return null;
 

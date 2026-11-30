@@ -268,6 +268,8 @@ export interface PedidoDePost {
   agendarPara?: string | null;
   /** Idempotência: mesmo id não duplica o post. */
   idempotencia?: string;
+  /** Rascunho: cria no provedor sem publicar nem agendar. */
+  rascunho?: boolean;
   /** Seu id do projeto, devolvido nas leituras. */
   externalId?: string;
   titulo?: string;
@@ -295,7 +297,9 @@ export async function criarPost(
     ...(pedido.externalId ? { externalId: pedido.externalId } : {}),
   };
 
-  if (pedido.agendarPara) {
+  if (pedido.rascunho) {
+    corpo.isDraft = true;
+  } else if (pedido.agendarPara) {
     corpo.scheduledFor = pedido.agendarPara;
     corpo.timezone = "America/Sao_Paulo";
   } else {

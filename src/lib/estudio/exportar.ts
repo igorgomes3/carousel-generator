@@ -81,6 +81,25 @@ export function nomeBaseDoCarrossel(titulo: string): string {
   return limpo || "carrossel";
 }
 
+/**
+ * Um card já rasterizado, como data URL.
+ *
+ * Usado pela publicação: o Instagram precisa da peça COMPOSTA (texto sobre
+ * fundo), não da foto de capa do slide. Mesma função que gera o PNG do download,
+ * então o que publica é exatamente o que a pessoa baixaria.
+ */
+export async function cardComoDataUrl(node: HTMLElement): Promise<string | null> {
+  await prontoParaRasterizar();
+  const blob = await cardParaBlob(node);
+  if (!blob) return null;
+  return await new Promise<string | null>((ok) => {
+    const leitor = new FileReader();
+    leitor.onload = () => ok(typeof leitor.result === "string" ? leitor.result : null);
+    leitor.onerror = () => ok(null);
+    leitor.readAsDataURL(blob);
+  });
+}
+
 /** Um card só. */
 export async function baixarUmCard(node: HTMLElement, titulo: string, indice: number) {
   await prontoParaRasterizar();

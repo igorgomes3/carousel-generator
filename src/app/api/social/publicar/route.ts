@@ -46,6 +46,7 @@ export async function POST(request: NextRequest) {
         legenda?: string;
         imagens?: unknown;
         agendarPara?: string | null;
+        rascunho?: boolean;
       }
     | null;
 
@@ -102,6 +103,7 @@ export async function POST(request: NextRequest) {
     legenda,
     midias: urls.map((url) => ({ url, type: "image" as const })),
     agendarPara: corpo.agendarPara ?? null,
+    rascunho: corpo.rascunho === true,
     // idempotência por projeto + instante: repetir o clique não duplica o post
     idempotencia: `${portao.sessao.usuario.id}:${corpo.projetoId ?? "avulso"}:${Date.now()}`,
     externalId: corpo.projetoId ? String(corpo.projetoId).slice(0, 200) : undefined,

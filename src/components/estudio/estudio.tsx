@@ -1570,7 +1570,6 @@ function PassoPronto({
         projetoId={carrossel.id}
         legenda={carrossel.legenda}
         hash={carrossel.hashtags}
-        imagens={carrossel.slides.map((s) => s.imagem)}
       />
 
       {/* ---- Marca e estilo (issue #12) ---------------------------------- */} 
