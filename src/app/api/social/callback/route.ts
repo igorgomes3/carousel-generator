@@ -1,12 +1,24 @@
 /**
  * `GET /api/social/callback` — volta do OAuth do Instagram.
  *
- * Página, não API: o navegador do usuário chega aqui, então o retorno é sempre um
- * redirect com motivo na query (`?social=ok` ou `?social=erro&motivo=...`), nunca
- * JSON na cara de quem clicou.
+ * Como o fluxo realmente funciona (medido em 30/11/2026 contra a API):
  *
- * A sessão é necessária para saber de quem é a conta; se o cookie sumiu no meio
- * do caminho (janela anônima, outro navegador), manda para o login e volta.
+ * 1. `GET /v1/connect/instagram?…&redirect_url=<aqui>` devolve o `authUrl`;
+ * 2. o Instagram devolve o `code` para a ZERNIO (`connect/instagram/callback`);
+ * 3. a Zernio troca o code, cria a conta e só então manda o navegador para o
+ *    nosso `redirect_url`. **Não há nada para trocar deste lado.**
+ *
+ * O bug corrigido: a versão anterior chamava `POST /v1/connect/instagram` com a
+ * query recebida, tentando "concluir" um OAuth que a Zernio já havia concluído.
+ * Ela recusava, e o usuário via "não foi possível conectar" mesmo tendo autorizado
+ * tudo no Instagram.
+ *
+ * Duas defesas:
+ * - se a query trouxer `code` + `state` (a Zernio repassou o OAuth cru), aí sim
+ *   trocamos pelo endpoint de conexão;
+ * - o estado final vem de `GET /v1/accounts?profileId=…`, que é a fonte de verdade
+ *   sobre a conta existir — e o webhook `account.connected` cobre o caso de o
+ *   navegador nunca voltar.
  */
 import { NextRequest, NextResponse } from "next/server";
 
@@ -20,37 +32,49 @@ export async function GET(request: NextRequest) {
   const base = (process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin).replace(/\/$/, "");
 
   const sessao = await sessaoDoPedido(request).catch(() => null);
-  if (!sessao) {
-    return NextResponse.redirect(`${base}/login?de=/configuracoes`);
-  }
+  if (!sessao) return NextResponse.redirect(`${base}/login?de=/configuracoes`);
 
-  if (!(await zernioConfigurado())) {
+  if (!zernioConfigurado()) {
     return NextResponse.redirect(`${base}/configuracoes?social=erro&motivo=desligado`);
   }
 
-  const query = request.nextUrl.search.replace(/^\?/, "");
-  const concluida = await concluirConexao(query);
-  if (!concluida.ok) {
-    const motivo = encodeURIComponent(concluida.erro ?? "falha ao concluir");
-    return NextResponse.redirect(`${base}/configuracoes?social=erro&motivo=${motivo}`);
+  const params = request.nextUrl.searchParams;
+  console.log(
+    "[social/callback] retorno:",
+    Array.from(params.keys()).join(",") || "(sem query)",
+    "| erro:",
+    params.get("error") ?? "-",
+  );
+
+  if (params.get("code") && params.get("state")) {
+    const troca = await concluirConexao(request.nextUrl.search.replace(/^\?/, ""));
+    if (!troca.ok) {
+      console.error("[social/callback] troca do code falhou:", troca.status, troca.erro);
+    }
   }
 
-  // A conta pode vir no retorno ou só na listagem do profile; a listagem é a
-  // fonte confiável (é ela que o resto do produto usa como `accountId`).
   const conta = await lerContaDoUsuario(sessao).catch(() => null);
-  const contas = conta?.profileId
-    ? await contasDoPerfil(conta.profileId).catch(() => null)
-    : null;
-
-  const lista = contas?.dados?.accounts ?? [];
-  const instagram = lista.find((c) => (c.platform ?? "instagram") === "instagram") ?? lista[0];
-  const accountId = concluida.dados?.accountId ?? instagram?.accountId ?? "";
-  const username = concluida.dados?.username ?? instagram?.username ?? null;
-
-  if (!accountId) {
-    return NextResponse.redirect(`${base}/configuracoes?social=erro&motivo=sem_conta`);
+  if (!conta?.profileId) {
+    return NextResponse.redirect(`${base}/configuracoes?social=erro&motivo=sem_perfil`);
   }
 
-  await marcarContaConectada(sessao.usuario.id, accountId, username).catch(() => {});
+  const contas = await contasDoPerfil(conta.profileId).catch(() => null);
+  const lista = contas?.dados?.accounts ?? [];
+  const instagram =
+    lista.find((c) => (c.platform ?? "instagram") === "instagram") ?? lista[0] ?? null;
+
+  if (!instagram?.accountId) {
+    const motivo = params.get("error") ?? params.get("error_description") ?? "sem_conta";
+    console.error("[social/callback] sem conta no perfil", conta.profileId, "| motivo:", motivo);
+    return NextResponse.redirect(
+      `${base}/configuracoes?social=erro&motivo=${encodeURIComponent(String(motivo).slice(0, 60))}`,
+    );
+  }
+
+  await marcarContaConectada(
+    sessao.usuario.id,
+    instagram.accountId,
+    instagram.username ?? null,
+  ).catch(() => {});
   return NextResponse.redirect(`${base}/configuracoes?social=ok`);
 }

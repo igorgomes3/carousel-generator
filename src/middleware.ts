@@ -33,6 +33,9 @@ const LIVRES = [
   /^\/manutencao/,
   // Webhook da Zernio: autenticado por HMAC na própria rota, não por sessão.
   /^\/api\/webhooks\//,
+  // Volta do OAuth: a própria rota valida a sessão e redireciona para o login se
+  // não houver — o middleware só devolveria JSON na cara de quem vem do Instagram.
+  /^\/api\/social\/callback/,
   // Link público: o token é a credencial, e quem abre não tem conta.
   /^\/p\//,
   /^\/_next\//,
