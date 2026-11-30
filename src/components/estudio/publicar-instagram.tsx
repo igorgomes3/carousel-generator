@@ -179,6 +179,10 @@ export function PublicarInstagram({
           <p className="mt-1 text-[13px]" style={{ color: COR.suave }}>
             O carrossel sobe com a legenda e as hashtags deste projeto. Sem data, publica agora.
           </p>
+          <p className="mt-1 text-[12px]" style={{ color: COR.fraco }}>
+            O Instagram não permite apagar pela API um post já publicado — confira os cards antes de
+            enviar. Remover depois só pelo aplicativo do Instagram.
+          </p>
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <label className="grid gap-1">
               <span className="text-[12px]" style={{ color: COR.fraco }}>
@@ -194,7 +198,16 @@ export function PublicarInstagram({
             </label>
             <button
               type="button"
-              onClick={() => void publicar()}
+              onClick={() => {
+                if (agendar) {
+                  void publicar();
+                  return;
+                }
+                const ok = window.confirm(
+                  "Publicar agora no Instagram? O post vai ao ar na hora e não pode ser apagado pela API depois.",
+                );
+                if (ok) void publicar();
+              }}
               disabled={ocupado}
               className="min-h-[44px] rounded-xl px-4 py-2.5 text-[14px] font-semibold text-white disabled:opacity-60"
               style={{ backgroundColor: COR.acao }}
