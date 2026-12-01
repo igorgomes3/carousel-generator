@@ -39,6 +39,7 @@ import {
   normalizarLegenda,
 } from "@/lib/estudio/publicacao";
 import { aplicarConfigIA } from "@/lib/ia/config";
+import { gerarCapaDoPost } from "@/lib/autopilot/capa";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -128,6 +129,17 @@ export async function POST(request: NextRequest) {
   // As do briefing entram PRIMEIRO: elas vêm do que a pessoa declarou sobre o
   // próprio negócio, então valem mais que a sugestão do modelo sobre o tema.
   const hashtags = normalizarHashtags([...hashtagsDoBriefing(perfil.briefing), ...doModelo]).slice(0, 12);
+
+  /**
+   * Capa do dia: uma imagem, aplicada a todos os cards (mesmo efeito do "repetir
+   * capa"). Só quando o perfil pede; sem capa o card sai em cor sólida.
+   */
+  if (perfil.gerarCapaAutomaticamente) {
+    const capa = await gerarCapaDoPost(pauta.tema);
+    if (capa) {
+      for (const s of slides) s.imagem = capa.dataUrl;
+    }
+  }
 
   const criado = await criarProjeto(
     null,

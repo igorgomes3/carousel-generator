@@ -72,6 +72,12 @@ export function PublicarInstagram({
   const [resultado, setResultado] = useState<{ permalink?: string | null; agendadoPara?: string | null }>({});
   const [erro, setErro] = useState<string | null>(null);
 
+  // `?publicar=1` vem do botão "Publicar" da lista de projetos: abre a
+  // confirmação aqui, onde os cards existem para serem rasterizados.
+  const [pedidoDePublicar] = useState(() =>
+    typeof window === "undefined" ? false : new URLSearchParams(window.location.search).get("publicar") === "1",
+  );
+
   useEffect(() => {
     let vivo = true;
     fetch("/api/social/status", { cache: "no-store" })
@@ -84,6 +90,10 @@ export function PublicarInstagram({
       vivo = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (pedidoDePublicar && estado?.conectado) setConfirmando(true);
+  }, [pedidoDePublicar, estado?.conectado]);
 
   const conectar = useCallback(async () => {
     setConectando(true);

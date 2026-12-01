@@ -32,6 +32,7 @@ import {
   EVENTO_AUTH_INDISPONIVEL,
   EVENTO_SESSAO_EXPIRADA,
   carregarUsuario,
+  renovar,
   sair,
   type UsuarioCarrossel,
 } from "@/lib/auth/sessao";
@@ -60,18 +61,43 @@ export function MenuConta({ usuario: usuarioInicial }: MenuContaProps = {}) {
   const [aviso, setAviso] = useState<string | null>(null);
   const caixa = useRef<HTMLDivElement | null>(null);
 
-  // Identidade: uma leitura por montagem. Falha aqui não é erro de tela — o menu
-  // continua funcionando com a inicial genérica e o "Sair" disponível.
+  /**
+   * Identidade: uma leitura por montagem.
+   *
+   * Sessão vencida (o caso real: voltar no dia seguinte) não pode renderizar o
+   * produto "logado" sem usuário — antes o menu mostrava "Conta sem identificação
+   * carregada / SESSÃO ATIVA" e a pessoa seguia usando uma sessão morta. Agora:
+   * sem usuário e o refresh recusado, limpa a sessão e manda para o login com o
+   * motivo. Serviço fora do ar é outra coisa: mantém a tela e avisa.
+   */
   useEffect(() => {
     if (usuarioInicial !== undefined) return;
     let vivo = true;
-    void carregarUsuario().then((u) => {
-      if (vivo) setUsuario(u);
-    });
+    void (async () => {
+      const u = await carregarUsuario();
+      if (!vivo) return;
+      if (u) {
+        setUsuario(u);
+        return;
+      }
+      const resultado = await renovar();
+      if (!vivo) return;
+      if (resultado === "sessao-invalida") {
+        sair();
+        router.replace(`/login?expirado=1&de=${encodeURIComponent(caminho)}`);
+        return;
+      }
+      if (resultado === "ok") {
+        const u2 = await carregarUsuario();
+        if (vivo) setUsuario(u2);
+        return;
+      }
+      setAviso("Não conseguimos falar com o serviço de login. Tente de novo em instantes.");
+    })();
     return () => {
       vivo = false;
     };
-  }, [usuarioInicial]);
+  }, [usuarioInicial, caminho, router]);
 
   // Sessão vencida: explicar no login, não sumir. `sair()` já limpou a sessão em
   // `apiFetch`; aqui só resta levar a pessoa ao lugar certo com o motivo.

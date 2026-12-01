@@ -21,7 +21,7 @@ const COR = {
   borda: "#E2E8F0",
 };
 
-export type DestinoTopo = "projetos" | "estudio" | "admin" | "config";
+export type DestinoTopo = "projetos" | "estudio" | "diario" | "admin" | "config";
 
 export function TopoApp({ ativo }: { ativo?: DestinoTopo }) {
   const [admin, setAdmin] = useState(false);
@@ -81,6 +81,9 @@ export function TopoApp({ ativo }: { ativo?: DestinoTopo }) {
         <div className="flex shrink-0 items-center gap-2">
           {pilula("projetos", "/projetos", "Projetos", "Meus projetos")}
           {pilula("estudio", "/", "Estúdio", "Ir ao estúdio")}
+          {/* O piloto automático é recurso de primeira linha: escondido atrás de
+              "Meus projetos" ele parecia configuração avançada. */}
+          {pilula("diario", "/autopilot", "Post diário", "Post diário")}
           {/* Só para administrador. O `admin` vem do servidor, nunca do e-mail na tela. */}
           {admin ? pilula("admin", "/admin", "Admin", "Admin") : null}
           <MenuConta />

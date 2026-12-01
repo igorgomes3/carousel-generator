@@ -146,7 +146,49 @@ export async function listarProjetos(sessao: Sessao): Promise<ResumoProjeto[]> {
     `projetos?select=*&order=atualizado_em.desc&limit=200`,
   );
   if (!ok) throw new Error(erro ?? "Não foi possível abrir seus projetos.");
-  return (dados ?? []).map((linha) => resumoDe(linhaParaProjeto(linha)));
+
+  const resumos = (dados ?? []).map((linha) => resumoDe(linhaParaProjeto(linha)));
+
+  /**
+   * Estado de publicação em uma consulta só.
+   *
+   * A lista é o lugar onde a pessoa decide o que já saiu e o que ainda falta; sem
+   * isso ela abria projeto por projeto para descobrir. `posts_sociais` tem RLS de
+   * leitura para o dono, então a consulta usa o token dele, não o `service_role`.
+   */
+  const envios = await comoUsuario<
+    {
+      projeto_id: string | null;
+      status: string;
+      permalink: string | null;
+      agendado_para: string | null;
+      criado_em: string;
+    }[]
+  >(
+    sessao,
+    `posts_sociais?select=projeto_id,status,permalink,agendado_para,criado_em&order=criado_em.desc&limit=200`,
+  ).catch(() => ({ ok: false, dados: null }) as { ok: boolean; dados: null });
+
+  if (envios.ok && envios.dados) {
+    const porProjeto = new Map<
+      string,
+      { status: string; permalink: string | null; quando: string | null }
+    >();
+    for (const envio of envios.dados) {
+      if (!envio.projeto_id || porProjeto.has(envio.projeto_id)) continue; // o mais recente vence
+      porProjeto.set(envio.projeto_id, {
+        status: envio.status,
+        permalink: envio.permalink,
+        quando: envio.agendado_para ?? envio.criado_em,
+      });
+    }
+    for (const resumo of resumos) {
+      const publicacao = porProjeto.get(resumo.id);
+      if (publicacao) resumo.publicacao = publicacao;
+    }
+  }
+
+  return resumos;
 }
 
 /* ------------------------------------------------------------------ */

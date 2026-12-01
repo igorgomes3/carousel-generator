@@ -41,8 +41,10 @@ interface Briefing {
 }
 
 interface Perfil {
+  conversa?: { papel: "usuario" | "agente"; texto: string }[];
   publicarAutomaticamente?: boolean;
   horaPublicacao?: string;
+  gerarCapaAutomaticamente?: boolean;
   ativo: boolean;
   liberado: boolean;
   briefing: Briefing;
@@ -87,6 +89,7 @@ export default function AutopilotPage() {
   });
   const [publicarAuto, setPublicarAuto] = useState(false);
   const [hora, setHora] = useState("09:00");
+  const [capaAuto, setCapaAuto] = useState(true);
   const [podeLiberar, setPodeLiberar] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -104,13 +107,12 @@ export default function AutopilotPage() {
    * mensagem (a rota devolve o briefing atualizado e já grava no perfil), então
    * nada de polling nem de conversa infinita.
    */
-  const [mensagens, setMensagens] = useState<{ papel: "usuario" | "agente"; texto: string }[]>([
-    {
-      papel: "agente",
-      texto:
-        "Me conta em duas frases: o que você vende e para quem. Eu organizo o resto e já deixo o post diário configurado.",
-    },
-  ]);
+  const SAUDACAO = {
+    papel: "agente" as const,
+    texto:
+      "Me conta em duas frases: o que você vende e para quem. Eu organizo o resto e já deixo o post diário configurado.",
+  };
+  const [mensagens, setMensagens] = useState<{ papel: "usuario" | "agente"; texto: string }[]>([SAUDACAO]);
   const [entrada, setEntrada] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -128,8 +130,13 @@ export default function AutopilotPage() {
       setContaIG(dados.instagram ?? { conectado: false, username: null });
       setPublicarAuto(Boolean(dados.perfil?.publicarAutomaticamente));
       setHora(dados.perfil?.horaPublicacao ?? "09:00");
+      setCapaAuto(dados.perfil?.gerarCapaAutomaticamente ?? true);
       setPodeLiberar(Boolean(dados.podeLiberar));
       if (dados.perfil) {
+        // Histórico gravado: sem isso a conversa "sumia" ao recarregar e parecia
+        // que a entrevista nunca tinha acontecido.
+        const historico = (dados.perfil.conversa ?? []).filter((m) => m.texto?.trim());
+        setMensagens(historico.length > 0 ? historico : [SAUDACAO]);
         setNicho(dados.perfil.briefing.nicho ?? "");
         setPublico(dados.perfil.briefing.publico ?? "");
         setOferta(dados.perfil.briefing.oferta ?? "");
@@ -174,6 +181,7 @@ export default function AutopilotPage() {
         ativo,
         publicarAutomaticamente: publicarAuto,
         horaPublicacao: hora,
+        gerarCapaAutomaticamente: capaAuto,
       }),
     });
     const dados = (await res.json().catch(() => ({}))) as { erro?: string };
@@ -503,6 +511,24 @@ export default function AutopilotPage() {
                     {contaIG.conectado
                       ? "O post do dia vai ao ar sem você abrir o produto."
                       : "Conecte o Instagram em Configurações para liberar esta opção."}
+                  </span>
+                </span>
+              </label>
+
+              <label className="mt-3 flex items-start gap-2 text-[14px]" style={{ color: COR.tinta }}>
+                <input
+                  type="checkbox"
+                  checked={capaAuto}
+                  disabled={salvando}
+                  onChange={(e) => setCapaAuto(e.target.checked)}
+                  className="mt-0.5 size-4"
+                  style={{ accentColor: COR.acao }}
+                />
+                <span>
+                  Gerar a capa automaticamente
+                  <span className="block text-[12px]" style={{ color: COR.fraco }}>
+                    Uma imagem por dia, reaproveitada em todos os cards. Desligado, os cards saem em cor
+                    sólida.
                   </span>
                 </span>
               </label>

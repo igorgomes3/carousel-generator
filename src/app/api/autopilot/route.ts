@@ -59,6 +59,7 @@ export async function POST(request: NextRequest) {
         ativo?: boolean;
         publicarAutomaticamente?: boolean;
         horaPublicacao?: string;
+        gerarCapaAutomaticamente?: boolean;
       }
     | null;
   if (!corpo) return NextResponse.json({ erro: "JSON inválido" }, { status: 400 });
@@ -83,6 +84,7 @@ export async function POST(request: NextRequest) {
     igHandle: briefing?.instagram ?? undefined,
     publicarAutomaticamente: corpo.publicarAutomaticamente,
     horaPublicacao: hora,
+    gerarCapaAutomaticamente: corpo.gerarCapaAutomaticamente,
   });
 
   if (!resultado.ok) {

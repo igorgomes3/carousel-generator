@@ -71,6 +71,15 @@ export interface ResumoProjeto {
    */
   legenda?: string;
   hashtags?: string[];
+  /**
+   * Estado de publicação deste projeto (`posts_sociais`). Ausente = nunca
+   * publicado. É o que a lista usa para o selo "publicado / agendado / falhou".
+   */
+  publicacao?: {
+    status: string;
+    permalink: string | null;
+    quando: string | null;
+  };
 }
 
 export const NOME_SEM_TITULO = "Carrossel sem título";

@@ -41,6 +41,10 @@ export interface PerfilAutomacao {
   publicarAutomaticamente: boolean;
   /** "HH:MM" em America/Sao_Paulo: hora em que o post do dia deve sair. */
   horaPublicacao: string;
+  /** Gerar a capa (1 imagem/dia) junto com o post automático. */
+  gerarCapaAutomaticamente: boolean;
+  /** Histórico da conversa (usuário + agente), como veio do banco. */
+  conversa: { papel: "usuario" | "agente"; texto: string }[];
   postsSemAbrir: number;
   ultimaExecucaoEm: string | null;
   ultimoStatus: string | null;
@@ -56,14 +60,16 @@ interface LinhaPerfil {
   historico_temas: unknown;
   publicar_automaticamente: boolean | null;
   hora_publicacao: string | null;
+  gerar_capa_automaticamente: boolean | null;
   posts_sem_abrir: number | null;
+  conversa: unknown;
   ultima_execucao_em: string | null;
   ultimo_status: string | null;
   ultimo_erro: string | null;
 }
 
 const CAMPOS =
-  "user_id,ativo,liberado,ig_handle,briefing,historico_temas,publicar_automaticamente,hora_publicacao,posts_sem_abrir,ultima_execucao_em,ultimo_status,ultimo_erro";
+  "user_id,ativo,liberado,ig_handle,briefing,historico_temas,publicar_automaticamente,hora_publicacao,gerar_capa_automaticamente,conversa,posts_sem_abrir,ultima_execucao_em,ultimo_status,ultimo_erro";
 
 /** Só o que a entrevista pergunta — nada de campo que a tela não coleta. */
 export function normalizarBriefing(bruto: unknown): Briefing {
@@ -87,6 +93,23 @@ export function normalizarBriefing(bruto: unknown): Briefing {
   };
 }
 
+/** Histórico saneado: só pares válidos, no máximo 40 mensagens. */
+export function normalizarConversa(bruto: unknown): { papel: "usuario" | "agente"; texto: string }[] {
+  if (!Array.isArray(bruto)) return [];
+  return bruto
+    .filter(
+      (m): m is { papel: "usuario" | "agente"; texto: string } =>
+        Boolean(m) &&
+        typeof m === "object" &&
+        (m as { papel?: unknown }).papel !== undefined &&
+        ((m as { papel: string }).papel === "usuario" || (m as { papel: string }).papel === "agente") &&
+        typeof (m as { texto?: unknown }).texto === "string" &&
+        (m as { texto: string }).texto.trim().length > 0,
+    )
+    .map((m) => ({ papel: m.papel, texto: m.texto.slice(0, 1200) }))
+    .slice(-40);
+}
+
 export function briefingCompleto(b: Briefing): boolean {
   return Boolean(b.nicho && b.publico && b.oferta);
 }
@@ -103,6 +126,8 @@ function daLinha(linha: LinhaPerfil): PerfilAutomacao {
       : [],
     publicarAutomaticamente: Boolean(linha.publicar_automaticamente),
     horaPublicacao: linha.hora_publicacao ?? "09:00",
+    gerarCapaAutomaticamente: linha.gerar_capa_automaticamente ?? true,
+    conversa: normalizarConversa(linha.conversa),
     postsSemAbrir: Number(linha.posts_sem_abrir ?? 0),
     ultimaExecucaoEm: linha.ultima_execucao_em,
     ultimoStatus: linha.ultimo_status,
@@ -136,6 +161,9 @@ export interface GravarPerfil {
   publicarAutomaticamente?: boolean;
   /** "HH:MM" validado antes de gravar. */
   horaPublicacao?: string;
+  gerarCapaAutomaticamente?: boolean;
+  /** Histórico da conversa (só a rota de conversa usa). */
+  conversa?: { papel: "usuario" | "agente"; texto: string }[];
 }
 
 /**
@@ -153,6 +181,9 @@ export async function gravarPerfilDoUsuario(
   if (dados.publicarAutomaticamente !== undefined)
     corpo.publicar_automaticamente = dados.publicarAutomaticamente;
   if (dados.horaPublicacao !== undefined) corpo.hora_publicacao = dados.horaPublicacao;
+  if (dados.gerarCapaAutomaticamente !== undefined)
+    corpo.gerar_capa_automaticamente = dados.gerarCapaAutomaticamente;
+  if (dados.conversa !== undefined) corpo.conversa = dados.conversa;
 
   /**
    * PATCH se já existe, INSERT se é a primeira entrevista.

@@ -378,6 +378,12 @@ function LinhaDoProjeto({
               relance o post do dia. Sem badge, a lista é uma pilha indistinta e
               o criador abre o projeto errado.
             */}
+            <span
+              className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold"
+              style={estiloPublicacao(projeto.publicacao)}
+            >
+              {rotuloPublicacao(projeto.publicacao)}
+            </span>
             {projeto.origem === "autopilot" ? (
               <span
                 className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold"
@@ -441,7 +447,16 @@ function LinhaDoProjeto({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:justify-end">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+        {precisaPublicar(projeto.publicacao) ? (
+          <a
+            href={`/?abrir=${encodeURIComponent(projeto.id)}&publicar=1`}
+            className="min-h-[44px] flex-1 rounded-xl px-4 py-2.5 text-center text-[14px] font-semibold text-white sm:flex-none"
+            style={{ backgroundColor: COR.acao }}
+          >
+            Publicar
+          </a>
+        ) : null}
         <button
           type="button"
           onClick={onAbrir}
@@ -723,4 +738,67 @@ function DialogApagar({
       </div>
     </Dialogo>
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Estado de publicação                                                */
+/* ------------------------------------------------------------------ */
+
+type PublicacaoDoProjeto = { status: string; permalink: string | null; quando: string | null } | undefined;
+
+/**
+ * Selo de publicação. `publicacao` ausente = nunca enviado; os status vêm de
+ * `posts_sociais` (publicado/agendado/falhou/rascunho/remoção pendente).
+ */
+function rotuloPublicacao(pub: PublicacaoDoProjeto): string {
+  if (!pub) return "não publicado";
+  switch (pub.status) {
+    // A Zernio responde em inglês (published/scheduled/failed/draft); o nosso
+    // banco grava em português. Aceitar os dois evita selo em inglês na tela.
+    case "publicado":
+    case "published":
+      return "publicado";
+    case "agendado":
+    case "scheduled":
+      return "agendado";
+    case "falhou":
+    case "failed":
+      return "falhou";
+    case "rascunho":
+    case "draft":
+      return "rascunho";
+    case "publishing":
+    case "enviando":
+      return "publicando";
+    case "remocao_manual_pendente":
+      return "remover no app";
+    default:
+      return pub.status;
+  }
+}
+
+function estiloPublicacao(pub: PublicacaoDoProjeto): React.CSSProperties {
+  if (!pub) return { backgroundColor: "#F5F7F9", color: "#475467", border: "1px solid #E2E8F0" };
+  switch (pub.status) {
+    case "publicado":
+    case "published":
+      return { backgroundColor: "#F0FDF4", color: "#166534", border: "1px solid #BBF7D0" };
+    case "agendado":
+    case "scheduled":
+      return { backgroundColor: "#ECFEFF", color: "#0E7490", border: "1px solid #A5F3FC" };
+    case "falhou":
+    case "failed":
+      return { backgroundColor: "#FEF2F2", color: "#B42318", border: "1px solid #FECACA" };
+    case "publishing":
+    case "enviando":
+      return { backgroundColor: "#FFFBEB", color: "#92400E", border: "1px solid #FDE68A" };
+    default:
+      return { backgroundColor: "#F5F7F9", color: "#475467", border: "1px solid #E2E8F0" };
+  }
+}
+
+/** Publicar de novo faz sentido quando nunca saiu ou quando o último envio falhou. */
+function precisaPublicar(pub: PublicacaoDoProjeto): boolean {
+  if (!pub) return true;
+  return pub.status === "falhou" || pub.status === "remocao_manual_pendente";
 }

@@ -22,6 +22,7 @@ import {
   gravarPerfilDoUsuario,
   lerPerfilDoUsuario,
   normalizarBriefing,
+  normalizarConversa,
   type Briefing,
 } from "@/lib/autopilot/perfil";
 import { aplicarConfigIA } from "@/lib/ia/config";
@@ -128,10 +129,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Grava mesmo incompleto: conversa longa não pode perder o que já foi dito.
+  /**
+   * Grava SEMPRE — inclusive o histórico da conversa.
+   *
+   * Antes só o briefing era salvo e as mensagens viviam no estado do React: ao
+   * recarregar, a conversa sumia e parecia que a entrevista nunca tinha
+   * acontecido. Agora a lista de mensagens vai para `perfis_automacao.conversa`.
+   */
+  // O cliente manda a conversa inteira; gravamos exatamente o que ele viu, mais a
+  // resposta nova. Saneado por `normalizarConversa` (pares válidos, teto de 40).
+  const historico = [
+    ...normalizarConversa(mensagens),
+    ...(resposta ? [{ papel: "agente" as const, texto: resposta.slice(0, 1200) }] : []),
+  ];
+
   const gravado = await gravarPerfilDoUsuario(portao.sessao, {
     briefing,
     igHandle: briefing.instagram ?? undefined,
+    conversa: historico,
   });
 
   return NextResponse.json(
@@ -140,6 +155,7 @@ export async function POST(request: NextRequest) {
       briefing,
       completo: briefingCompleto(briefing),
       salvo: gravado.ok,
+      mensagens: historico,
     },
     { headers: { "cache-control": "no-store" } },
   );
