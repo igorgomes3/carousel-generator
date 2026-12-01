@@ -58,8 +58,9 @@ async function prontoParaRasterizar() {
  * Buscando aqui, com `await` explícito e `credentials: "include"`, a imagem já
  * entra no SVG como base64: nada depende de rede no momento do rasterizar.
  */
-async function inlinarImagens(node: HTMLElement): Promise<void> {
+async function inlinarImagens(node: HTMLElement): Promise<{ falharam: number }> {
   const imagens = Array.from(node.querySelectorAll("img"));
+  let falharam = 0;
   await Promise.all(
     imagens.map(async (img) => {
       const src = img.getAttribute("src") ?? "";
@@ -68,8 +69,17 @@ async function inlinarImagens(node: HTMLElement): Promise<void> {
         return;
       }
       try {
-        const res = await fetch(src, { credentials: "include", cache: "no-store" });
-        if (!res.ok) return;
+        // Duas tentativas: a imagem pode estar sendo gravada no disco no instante
+        // do clique (salvar + publicar em sequência), e a primeira leitura falha.
+        let res = await fetch(src, { credentials: "include", cache: "no-store" });
+        if (!res.ok) {
+          await new Promise((r) => setTimeout(r, 400));
+          res = await fetch(src, { credentials: "include", cache: "no-store" });
+        }
+        if (!res.ok) {
+          falharam += 1;
+          return;
+        }
         const blob = await res.blob();
         const dataUrl = await new Promise<string | null>((ok) => {
           const leitor = new FileReader();
@@ -81,15 +91,26 @@ async function inlinarImagens(node: HTMLElement): Promise<void> {
         img.setAttribute("src", dataUrl);
         await img.decode().catch(() => {});
       } catch {
-        /* imagem inacessível: melhor rasterizar sem ela do que falhar o card */
+        falharam += 1;
       }
     }),
   );
+  return { falharam };
 }
 
-async function cardParaBlob(node: HTMLElement): Promise<Blob | null> {
+async function cardParaBlob(node: HTMLElement, estrito = false): Promise<Blob | null> {
   try {
-    await inlinarImagens(node);
+    /**
+     * Imagem que não embutiu NÃO pode virar card publicado.
+     *
+     * Em 01/12/2026 um post saiu com cards de fundo preto porque a busca da foto
+     * falhou e o rasterizador seguiu em frente em silêncio. Falhar aqui é melhor:
+     * a pessoa vê o erro e tenta de novo, em vez de publicar peça quebrada.
+     */
+    const { falharam } = await inlinarImagens(node);
+    if (falharam > 0) {
+      throw new Error("Não conseguimos carregar a imagem de um dos cards. Recarregue a página e tente de novo.");
+    }
     const canvas = await toCanvas(node, {
       width: EXPORT_W,
       height: EXPORT_H,
@@ -101,6 +122,7 @@ async function cardParaBlob(node: HTMLElement): Promise<Blob | null> {
     return await new Promise((ok) => canvas.toBlob(ok, "image/png"));
   } catch (e) {
     console.error("[estudio] falha ao converter card em PNG:", e);
+    if (estrito) throw e;
     return null;
   }
 }
@@ -134,7 +156,9 @@ export function nomeBaseDoCarrossel(titulo: string): string {
  */
 export async function cardComoDataUrl(node: HTMLElement): Promise<string | null> {
   await prontoParaRasterizar();
-  const blob = await cardParaBlob(node);
+  // `estrito`: na publicação, imagem que não embutiu tem de estourar erro visível
+  // em vez de virar card sem foto.
+  const blob = await cardParaBlob(node, true);
   if (!blob) return null;
   return await new Promise<string | null>((ok) => {
     const leitor = new FileReader();
