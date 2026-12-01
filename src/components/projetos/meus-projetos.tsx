@@ -350,108 +350,86 @@ function LinhaDoProjeto({
 }) {
   const template = useMemo(() => templatePorId(projeto.templateId), [projeto.templateId]);
 
+  /**
+   * Linha editorial, não cartão.
+   *
+   * A versão anterior empilhava cartões com sombra, borda, dois selos e quatro
+   * botões: cada item pesava como uma tela. Aqui o projeto é uma LINHA de revista:
+   * miniatura, título, uma linha de contexto e as ações em texto. O que exige
+   * decisão (Publicar) continua preenchido; o resto aparece no hover e no foco,
+   * então a lista lê como índice, não como mural de botões.
+   */
   return (
-    <article
-      className="flex flex-col gap-3 rounded-2xl bg-white p-3 sm:flex-row sm:items-center sm:gap-4"
-      style={{ border: `1px solid ${COR.borda}`, boxShadow: "0 2px 10px rgba(0,0,0,.04)" }}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <div aria-hidden="true" className="shrink-0 overflow-hidden rounded-xl" style={{ border: `1px solid ${COR.borda}` }}>
-          <Cartao
-            slide={projeto.capa}
-            template={template}
-            indice={0}
-            total={projeto.slides}
-            largura={72}
-          />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3
-              className="text-[15px] font-semibold [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:truncate sm:[display:block]"
-              style={{ color: COR.tinta }}
-            >
-              {projeto.nome}
-            </h3>
-            {/*
-              Origem visível: quem tem autopilot ligado precisa reconhecer num
-              relance o post do dia. Sem badge, a lista é uma pilha indistinta e
-              o criador abre o projeto errado.
-            */}
-            <span
-              className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold"
-              style={estiloPublicacao(projeto.publicacao)}
-            >
-              {rotuloPublicacao(projeto.publicacao)}
-            </span>
-            {projeto.origem === "autopilot" ? (
-              <span
-                className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold"
-                style={{ backgroundColor: "#ECFEFF", color: COR.acao, border: "1px solid #A5F3FC" }}
-              >
-                automático
-              </span>
-            ) : null}
-          </div>
-          {/*
-            Legenda e hashtags na lista: são o que a pessoa leva para o Instagram.
-            Antes a tela só dizia quantos cards existiam, e a legenda já escrita
-            ficava invisível, obrigava a abrir o projeto para saber se estava lá.
-          */}
-          {projeto.legenda ? (
-            <p
-              className="mt-1 text-[13px] leading-snug [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:[display:block] sm:truncate"
-              style={{ color: COR.textoSecundario }}
-            >
-              {projeto.legenda}
-            </p>
-          ) : (
-            <p className="mt-1 text-[12px]" style={{ color: COR.fraco }}>
-              Sem legenda: abra o projeto para gerar a legenda e as hashtags.
-            </p>
-          )}
-
-          {projeto.hashtags && projeto.hashtags.length > 0 ? (
-            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px]" style={{ color: COR.acao }}>
-              {projeto.hashtags.slice(0, 4).map((tag) => (
-                <span key={tag}>{tag}</span>
-              ))}
-              {projeto.hashtags.length > 4 ? (
-                <span style={{ color: COR.fraco }}>+{projeto.hashtags.length - 4}</span>
-              ) : null}
-            </p>
-          ) : null}
-
-          {/* Uma linha só: "3 cards · Salvo às 14:32" responde quantidade e
-              quando mexi. Duas linhas diziam a mesma hora duas vezes. */}
-          {projeto.legenda ? (
-            <button
-              type="button"
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText([projeto.legenda, (projeto.hashtags ?? []).join(" ")].filter(Boolean).join("\n\n"))
-              }
-              className="mt-1 text-[12px] font-semibold underline"
-              style={{ color: COR.acao }}
-            >
-              Copiar legenda e hashtags
-            </button>
-          ) : null}
-
-          <p className="mt-0.5 truncate text-[13px] tabular-nums" style={{ color: COR.textoSecundario }}>
-            {contagemDeCards(projeto.slides)} ·{" "}
-            {projeto.origem === "autopilot" && projeto.dataReferencia
-              ? `Post de ${projeto.dataReferencia.split("-").reverse().join("/")}`
-              : quandoSalvo(projeto.salvoEm)}
-          </p>
-        </div>
+    <article className="group grid grid-cols-[64px_1fr] items-start gap-4 border-b py-4 sm:grid-cols-[64px_1fr_auto]" style={{ borderColor: COR.borda }}>
+      <div aria-hidden="true" className="shrink-0 overflow-hidden rounded-[3px] bg-white" style={{ border: `1px solid #D8DEE6` }}>
+        <Cartao slide={projeto.capa} template={template} indice={0} total={projeto.slides} largura={64} />
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+      <div className="min-w-0">
+        <h3 className="truncate text-[16px] font-semibold leading-snug" style={{ color: COR.tinta }}>
+          {projeto.nome}
+        </h3>
+
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px]" style={{ color: COR.textoSecundario }}>
+          <span
+            className="rounded-sm px-1.5 py-0.5 text-[11px] font-semibold"
+            style={estiloPublicacao(projeto.publicacao)}
+          >
+            {rotuloPublicacao(projeto.publicacao)}
+          </span>
+          <span>{contagemDeCards(projeto.slides)}</span>
+          {projeto.origem === "autopilot" ? (
+            <>
+              <span aria-hidden style={{ color: COR.borda }}>·</span>
+              <span>automático</span>
+            </>
+          ) : null}
+          <span aria-hidden style={{ color: COR.borda }}>·</span>
+          <span className="tabular-nums">
+            {projeto.origem === "autopilot" && projeto.dataReferencia
+              ? projeto.dataReferencia.split("-").reverse().join("/")
+              : quandoSalvo(projeto.salvoEm).replace("Salvo ", "")}
+          </span>
+        </p>
+
+        {projeto.legenda ? (
+          <p className="mt-1.5 overflow-hidden text-[13px] leading-snug [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]" style={{ color: COR.textoSecundario }}>
+            {projeto.legenda}
+          </p>
+        ) : (
+          <p className="mt-1.5 text-[12px]" style={{ color: COR.fraco }}>
+            Sem legenda ainda
+          </p>
+        )}
+
+        {projeto.hashtags && projeto.hashtags.length > 0 ? (
+          <p className="mt-1 truncate text-[12px]" style={{ color: "#5B6672" }}>
+            {projeto.hashtags.slice(0, 5).join(" ")}
+            {projeto.hashtags.length > 5 ? ` +${projeto.hashtags.length - 5}` : ""}
+          </p>
+        ) : null}
+
+        {projeto.legenda ? (
+          <button
+            type="button"
+            onClick={() =>
+              void navigator.clipboard.writeText(
+                [projeto.legenda, (projeto.hashtags ?? []).join(" ")].filter(Boolean).join("\n\n"),
+              )
+            }
+            className="mt-1.5 h-7 rounded-sm px-2 text-[11px] font-semibold"
+            style={{ border: `1px solid ${COR.borda}`, color: COR.textoSecundario, background: "#fff" }}
+          >
+            Copiar legenda
+          </button>
+        ) : null}
+      </div>
+
+      <div className="col-span-2 flex items-center gap-3 sm:col-span-1 sm:flex-col sm:items-end sm:gap-1.5">
         {precisaPublicar(projeto.publicacao) ? (
           <a
             href={`/?abrir=${encodeURIComponent(projeto.id)}&publicar=1`}
-            className="min-h-[44px] flex-1 rounded-xl px-4 py-2.5 text-center text-[14px] font-semibold text-white sm:flex-none"
+            className="inline-flex h-9 items-center rounded-md px-3 text-[13px] font-semibold text-white"
             style={{ backgroundColor: COR.acao }}
           >
             Publicar
@@ -460,27 +438,29 @@ function LinhaDoProjeto({
         <button
           type="button"
           onClick={onAbrir}
-          className="min-h-[44px] flex-1 rounded-xl px-4 py-2.5 text-[14px] font-semibold sm:flex-none"
-          style={{ border: `1px solid ${COR.borda}`, backgroundColor: "#fff", color: COR.tinta }}
+          className="inline-flex h-9 items-center gap-1 px-1 text-[13px] font-semibold underline-offset-2 hover:underline"
+          style={{ color: COR.tinta, background: "transparent" }}
         >
-          Abrir
+          Abrir <span aria-hidden>→</span>
         </button>
-        <button
-          type="button"
-          onClick={onRenomear}
-          className="min-h-[44px] px-2 text-[13px] font-semibold underline-offset-2 hover:underline"
-          style={{ color: COR.textoSecundario, background: "transparent" }}
-        >
-          Renomear
-        </button>
-        <button
-          type="button"
-          onClick={onApagar}
-          className="min-h-[44px] px-2 text-[13px] font-semibold underline-offset-2 hover:underline"
-          style={{ color: COR.perigo, background: "transparent" }}
-        >
-          Apagar
-        </button>
+        <div className="flex items-center gap-3 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+          <button
+            type="button"
+            onClick={onRenomear}
+            className="h-9 px-1 text-[12px] hover:underline"
+            style={{ color: COR.textoSecundario, background: "transparent" }}
+          >
+            Renomear
+          </button>
+          <button
+            type="button"
+            onClick={onApagar}
+            className="h-9 px-1 text-[12px] hover:underline"
+            style={{ color: COR.perigo, background: "transparent" }}
+          >
+            Apagar
+          </button>
+        </div>
       </div>
     </article>
   );

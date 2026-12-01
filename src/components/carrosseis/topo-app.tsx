@@ -39,14 +39,20 @@ export function TopoApp({ ativo }: { ativo?: DestinoTopo }) {
     };
   }, []);
 
-  const pilula = (destino: DestinoTopo, href: string, rotuloCurto: string, rotulo: string) => {
+  const pilula = (
+    destino: DestinoTopo,
+    href: string,
+    rotuloCurto: string,
+    rotulo: string,
+    soDesktop = false,
+  ) => {
     const estaAtivo = ativo === destino;
     return (
       <a
         key={destino}
         href={href}
         aria-current={estaAtivo ? "page" : undefined}
-        className="inline-flex h-10 items-center rounded-lg px-3 text-[13px] font-semibold"
+        className={`inline-flex h-10 items-center rounded-lg px-3 text-[13px] font-semibold ${soDesktop ? "hidden sm:inline-flex" : ""}`}
         style={{
           color: COR.tinta,
           border: `1px solid ${estaAtivo ? COR.acao : COR.borda}`,
@@ -78,14 +84,14 @@ export function TopoApp({ ativo }: { ativo?: DestinoTopo }) {
           </span>
         </a>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 shrink items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:shrink-0 sm:overflow-visible">
           {pilula("projetos", "/projetos", "Projetos", "Meus projetos")}
-          {pilula("estudio", "/", "Estúdio", "Ir ao estúdio")}
+          {pilula("estudio", "/", "Estúdio", "Ir ao estúdio", true)}
           {/* O piloto automático é recurso de primeira linha: escondido atrás de
               "Meus projetos" ele parecia configuração avançada. */}
           {pilula("diario", "/autopilot", "Post diário", "Post diário")}
           {/* Só para administrador. O `admin` vem do servidor, nunca do e-mail na tela. */}
-          {admin ? pilula("admin", "/admin", "Admin", "Admin") : null}
+          {admin ? pilula("admin", "/admin", "Admin", "Admin", true) : null}
           <MenuConta />
         </div>
       </div>
