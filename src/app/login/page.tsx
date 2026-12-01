@@ -102,7 +102,7 @@ export default function LoginPage() {
             style={{ backgroundColor: "#FFFBEB", borderColor: "#FCD34D", color: "#92400E" }}
           >
             Sua sessão expirou. Entre de novo para continuar
-            {destino !== "/" ? " de onde parou" : ""} — o que você já tinha salvo continua lá.
+            {destino !== "/" ? " de onde parou" : ""}, o que você já tinha salvo continua lá.
           </p>
         ) : null}
         {saiu && !erro ? (

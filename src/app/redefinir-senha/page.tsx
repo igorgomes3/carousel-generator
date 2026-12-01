@@ -104,7 +104,7 @@ export default function RedefinirSenhaPage() {
         {estado === "sem-token" ? (
           <div className="rounded-xl border bg-card p-6 text-center shadow-sm">
             <p className="text-sm">
-              Este link não trouxe um código de redefinição — pode ter sido copiado pela metade
+              Este link não trouxe um código de redefinição, pode ter sido copiado pela metade
               ou já ter sido usado.
             </p>
             <Link

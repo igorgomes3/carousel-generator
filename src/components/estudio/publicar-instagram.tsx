@@ -259,7 +259,7 @@ export function PublicarInstagram({
       <ModalConfirmar
         aberto={confirmando}
         titulo="Publicar agora no Instagram?"
-        descricao={`O carrossel vai ao ar na hora${estado.username ? ` em @${estado.username}` : ""}, com legenda e hashtags. O Instagram não permite apagar pela API depois — a remoção é só pelo aplicativo.`}
+        descricao={`O carrossel vai ao ar na hora${estado.username ? ` em @${estado.username}` : ""}, com legenda e hashtags. O Instagram não permite apagar pela API depois, a remoção é só pelo aplicativo.`}
         rotuloConfirmar="Publicar agora"
         onConfirmar={() => void publicar()}
         onCancelar={() => setConfirmando(false)}

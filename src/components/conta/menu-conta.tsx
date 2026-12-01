@@ -107,7 +107,7 @@ export function MenuConta({ usuario: usuarioInicial }: MenuContaProps = {}) {
       router.replace(`/login?expirado=1&de=${de}`);
     };
     const aoFicarSemAuth = () => {
-      setAviso("Não conseguimos falar com o serviço de login. Sua sessão continua — tente de novo em instantes.");
+      setAviso("Não conseguimos falar com o serviço de login. Sua sessão continua, tente de novo em instantes.");
     };
     window.addEventListener(EVENTO_SESSAO_EXPIRADA, aoExpirar);
     window.addEventListener(EVENTO_AUTH_INDISPONIVEL, aoFicarSemAuth);

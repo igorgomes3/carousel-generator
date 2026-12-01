@@ -158,7 +158,7 @@ export function MeusProjetos() {
           {/* Com projeto na lista, o caminho de criação fica à direita: primeiro
               "Post diário automático" (o que a maioria quer depois de configurar)
               e depois o manual. Sem nada salvo, o card do estado vazio já é o
-              caminho de criação — dois CTAs iguais fazem o leigo escolher sem motivo. */}
+              caminho de criação, dois CTAs iguais fazem o leigo escolher sem motivo. */}
           {estado === "pronto" && projetos.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               <a
@@ -241,7 +241,7 @@ function TituloDeSecao({
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <h2
           id={id}
-          className="text-[13px] font-semibold uppercase tracking-[0.14em]"
+          className="text-[13px] font-semibold"
           style={{ color: COR.textoSecundario }}
         >
           {children}
@@ -288,7 +288,7 @@ function SecaoDoEstudio({
     <section aria-labelledby="sec-estudio">
       <TituloDeSecao
         id="sec-estudio"
-        etiqueta="seus posts"
+        etiqueta="Seus posts"
         contagem={estado === "pronto" ? projetos.length : undefined}
         unidade="projetos"
         nota="Manuais e automáticos no mesmo lugar. Você pode abrir, renomear e apagar."
@@ -301,7 +301,7 @@ function SecaoDoEstudio({
       {estado === "erro" && (
         <AvisoDeErro
           titulo="Não conseguimos abrir seus projetos do estúdio agora"
-          texto="Nada foi perdido. É a lista que não carregou — tente de novo."
+          texto="Nada foi perdido. É a lista que não carregou, tente de novo."
           onRecarregar={onRecarregar}
         />
       )}
@@ -396,7 +396,7 @@ function LinhaDoProjeto({
           {/*
             Legenda e hashtags na lista: são o que a pessoa leva para o Instagram.
             Antes a tela só dizia quantos cards existiam, e a legenda já escrita
-            ficava invisível — obrigava a abrir o projeto para saber se estava lá.
+            ficava invisível, obrigava a abrir o projeto para saber se estava lá.
           */}
           {projeto.legenda ? (
             <p
@@ -460,24 +460,24 @@ function LinhaDoProjeto({
         <button
           type="button"
           onClick={onAbrir}
-          className="min-h-[44px] flex-1 rounded-xl px-4 py-2.5 text-[14px] font-semibold text-white sm:flex-none"
-          style={{ backgroundColor: COR.acao }}
+          className="min-h-[44px] flex-1 rounded-xl px-4 py-2.5 text-[14px] font-semibold sm:flex-none"
+          style={{ border: `1px solid ${COR.borda}`, backgroundColor: "#fff", color: COR.tinta }}
         >
           Abrir
         </button>
         <button
           type="button"
           onClick={onRenomear}
-          className="min-h-[44px] rounded-xl px-3 py-2.5 text-[14px] font-semibold"
-          style={{ border: `1px solid ${COR.borda}`, backgroundColor: "#fff", color: COR.tinta }}
+          className="min-h-[44px] px-2 text-[13px] font-semibold underline-offset-2 hover:underline"
+          style={{ color: COR.textoSecundario, background: "transparent" }}
         >
           Renomear
         </button>
         <button
           type="button"
           onClick={onApagar}
-          className="min-h-[44px] rounded-xl px-3 py-2.5 text-[14px] font-semibold"
-          style={{ border: `1px solid ${COR.borda}`, backgroundColor: "#fff", color: COR.perigo }}
+          className="min-h-[44px] px-2 text-[13px] font-semibold underline-offset-2 hover:underline"
+          style={{ color: COR.perigo, background: "transparent" }}
         >
           Apagar
         </button>

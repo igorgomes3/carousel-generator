@@ -72,7 +72,7 @@ export function SeletorDeCards({
           onClick={() => passo(-1)}
           disabled={desabilitado || noPiso}
           data-menos-cards
-          aria-label={`Tirar um card — hoje são ${quantidade}`}
+          aria-label={`Tirar um card, hoje são ${quantidade}`}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[20px] font-semibold disabled:opacity-40"
           style={{ border: "1px solid #E7E5E4", backgroundColor: "#fff", color: "#1C1917" }}
         >
@@ -94,7 +94,7 @@ export function SeletorDeCards({
           onClick={() => passo(1)}
           disabled={desabilitado || noTeto}
           data-mais-cards
-          aria-label={`Colocar outro card — hoje são ${quantidade}`}
+          aria-label={`Colocar outro card, hoje são ${quantidade}`}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[20px] font-semibold disabled:opacity-40"
           style={{ border: "1px solid #E7E5E4", backgroundColor: "#fff", color: "#1C1917" }}
         >
@@ -170,7 +170,7 @@ export function FotosDosCards({
       </div>
 
       <p className="mt-1 text-[12px]" style={{ color: "#57534E" }}>
-        A foto vira o fundo do card e entra no PNG. Sem foto, o card usa as cores do template — nunca
+        A foto vira o fundo do card e entra no PNG. Sem foto, o card usa as cores do template, nunca
         fica quebrado. {FORMATOS_LEGIVEIS}, até {TAMANHO_MAX_MB} MB por card.
       </p>
 
@@ -192,7 +192,7 @@ export function FotosDosCards({
           const alvo = alvoDaImagem(i, total);
           const ocupado = preparando === i;
           const temFoto = Boolean(imagem);
-          const ariaLabel = `${temFoto ? "Trocar" : "Escolher"} imagem ${alvo} — ${FORMATOS_LEGIVEIS}, até ${TAMANHO_MAX_MB} MB`;
+          const ariaLabel = `${temFoto ? "Trocar" : "Escolher"} imagem ${alvo}, ${FORMATOS_LEGIVEIS}, até ${TAMANHO_MAX_MB} MB`;
 
           return (
             <li
@@ -291,7 +291,7 @@ export function FotosDosCards({
                   // Placeholder invisível de mesma altura: sem ele a linha do
                   // tile muda de altura e a grade dança quando a foto entra.
                   <span aria-hidden className="mt-1.5 grid min-h-[44px] place-items-center text-[11px]" style={{ color: "#D6D3D1" }}>
-                    —
+                   
                   </span>
                 )}
               </div>
@@ -304,7 +304,7 @@ export function FotosDosCards({
         <p className="mt-2 text-[12px]" style={{ color: "#78716C" }}>
           {comFoto === 0
             ? "Nenhuma foto ainda: o carrossel funciona igual, só com as cores do template."
-            : `Cada foto é reduzida sozinha antes de entrar no card — os ${TAMANHO_MAX_MB} MB são o teto do arquivo que você escolhe.`}
+            : `Cada foto é reduzida sozinha antes de entrar no card, os ${TAMANHO_MAX_MB} MB são o teto do arquivo que você escolhe.`}
         </p>
       ) : null}
     </div>

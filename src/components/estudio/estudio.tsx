@@ -310,7 +310,7 @@ export function Estudio() {
       if (!vivo) return;
       if (!projeto) {
         setAvisoAbertura(
-          "Não encontramos este projeto. Ele pode ter sido apagado — você pode criar outro normalmente.",
+          "Não encontramos este projeto. Ele pode ter sido apagado, você pode criar outro normalmente.",
         );
         setAbrindoProjeto(false);
         return;
@@ -811,8 +811,8 @@ export function Estudio() {
       {/* Palco de export: os mesmos cards em tamanho real, fora da tela.
           Cada nó é a JANELA 4:5 (1080×1350), não a arte 3:4: o card entra
           deslocado 45 px para cima dentro de um wrapper com `overflow: hidden`,
-          então o PNG sai recortado na medida certa. Recortar aqui — e não no
-          html-to-image, que não recorta — é o que faz o arquivo ter 1080×1350
+          então o PNG sai recortado na medida certa. Recortar aqui, e não no
+          html-to-image, que não recorta, é o que faz o arquivo ter 1080×1350
           de verdade. `guia={false}`: a régua é de tela, não de arquivo. */}
       {carrossel ? (
         <div
@@ -965,7 +965,7 @@ function PassoIdeia({
   return (
     <div className="flex flex-col gap-8">
       <section className="rounded-2xl bg-white p-5 sm:p-7" style={{ boxShadow: "0 10px 30px rgba(0,0,0,.06)" }}>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.14em]" style={{ color: "#0E7490" }}>
+        <p className="text-[12px] font-semibold" style={{ color: "#0E7490" }}>
           Criação rápida com IA
         </p>
         <h1 className="mt-2 text-[26px] font-bold leading-tight sm:text-[32px]" style={{ color: "#1C1917" }}>
@@ -973,7 +973,7 @@ function PassoIdeia({
         </h1>
         <p className="mt-2 text-[14px]" style={{ color: "#57534E" }}>
           A IA escreve o roteiro e desenha as artes. Você baixa os PNGs e posta no Instagram.
-          Comece pela sua ideia — as que você mais usa ficam guardadas em “Minhas pautas”.
+          Comece pela sua ideia, as que você mais usa ficam guardadas em “Minhas pautas”.
         </p>
 
         <textarea
@@ -999,7 +999,7 @@ function PassoIdeia({
             title={
               logado
                 ? undefined
-                : "A geração usa IA paga — entre na sua conta para liberar."
+                : "A geração usa IA paga, entre na sua conta para liberar."
             }
             className="rounded-xl px-5 py-3 text-[15px] font-semibold text-white disabled:cursor-not-allowed"
             style={{
@@ -1024,7 +1024,7 @@ function PassoIdeia({
         <div className="mt-5 border-t pt-4" style={{ borderColor: "#E7E5E4" }}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p
-              className="text-[12px] font-semibold uppercase tracking-[0.14em]"
+              className="text-[12px] font-semibold"
               style={{ color: "#57534E" }}
             >
               Minhas pautas
@@ -1091,7 +1091,7 @@ function PassoIdeia({
 
       <section>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em]" style={{ color: "#57534E" }}>
+          <h2 className="text-[13px] font-semibold" style={{ color: "#57534E" }}>
             Ou escolha um template para começar
           </h2>
           <span className="text-[12px]" style={{ color: "#78716C" }}>
@@ -1165,7 +1165,7 @@ function PassoIdeia({
       {lista && lista.length > 0 ? (
         <section>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em]" style={{ color: "#57534E" }}>
+            <h2 className="text-[13px] font-semibold" style={{ color: "#57534E" }}>
               Meus projetos
             </h2>
             <a href="/projetos" className="text-[12px] font-semibold underline-offset-4 hover:underline" style={{ color: "#0E7490" }}>
@@ -1255,7 +1255,7 @@ function PassoTema({
             />
           </div>
           <div>
-            <p className="text-[12px] uppercase tracking-[0.14em]" style={{ color: "#A8A29E" }}>
+            <p className="text-[12px]" style={{ color: "#A8A29E" }}>
               Template
             </p>
             <p className="text-[16px] font-bold" style={{ color: "#1C1917" }}>
@@ -1275,7 +1275,7 @@ function PassoTema({
           Qual é o tema do carrossel?
         </h2>
         <p className="mt-1 text-[14px]" style={{ color: "#57534E" }}>
-          Uma frase basta — de preferência com um gancho: “5 erros que…”, “o que ninguém
+          Uma frase basta, de preferência com um gancho: “5 erros que…”, “o que ninguém
           conta sobre…”. Assunto de notícia não rende salvamento; dúvida do seu público, sim.
         </p>
 
@@ -1313,7 +1313,7 @@ function PassoTema({
           onClick={onGerar}
           disabled={!pronto}
           title={
-            logado ? undefined : "A geração usa IA paga — entre na sua conta para liberar."
+            logado ? undefined : "A geração usa IA paga, entre na sua conta para liberar."
           }
           className="mt-4 min-h-[44px] w-full rounded-xl px-5 py-3.5 text-[15px] font-semibold text-white disabled:opacity-40"
           style={{ backgroundColor: "#0E7490" }}
@@ -1369,7 +1369,7 @@ function PassoGerando({ fase, template }: { fase: number; template: TemplateCarr
       <p className="text-[14px]" style={{ color: "#57534E" }}>
         {template.capaIA
           ? "O roteiro fica pronto primeiro; a capa leva alguns segundos a mais."
-          : "Só o roteiro — este template não usa capa gerada."}
+          : "Só o roteiro, este template não usa capa gerada."}
       </p>
       <ul className="w-full space-y-2 text-left">
         {etapas.map((e, i) => (
@@ -1502,7 +1502,7 @@ function PassoPronto({
         ? (erroSalvamento ?? "Não conseguimos salvar. Tente de novo.")
         : salvamento === "sujo"
           ? salvoEm
-            ? "Alterações não salvas — salve para não perder"
+            ? "Alterações não salvas, salve para não perder"
             : "Ainda não salvo"
           : salvoEm
             ? quandoSalvo(salvoEm)
@@ -1793,7 +1793,7 @@ function PassoPronto({
       {/*
         Repetir a capa: uma imagem gerada, carrossel inteiro no mesmo visual.
         Fica ACIMA da faixa porque a decisão é sobre todos os cards, não sobre
-        um — botão dentro do card sugeriria "só este".
+        um, botão dentro do card sugeriria "só este".
       */}
       <label
         className="flex cursor-pointer items-start gap-3 rounded-xl bg-white p-3"
@@ -1863,7 +1863,7 @@ function PassoPronto({
               title={
                 logado
                   ? undefined
-                  : "A imagem por IA é paga por geração — entre na sua conta para liberar."
+                  : "A imagem por IA é paga por geração, entre na sua conta para liberar."
               }
               className="mt-2 w-full rounded-lg px-3 py-2 text-[12px] font-semibold disabled:opacity-50"
               style={{ backgroundColor: "#ECFEFF", color: "#0E7490", border: "1px solid #A5F3FC" }}
@@ -1871,7 +1871,7 @@ function PassoPronto({
               {gerandoImagem === i ? "Desenhando…" : slide.imagem ? "Trocar imagem por IA" : "Gerar imagem por IA"}
             </button>
             {/*
-              Upload do dispositivo: nem sempre a foto vem da IA — quem já tem a
+              Upload do dispositivo: nem sempre a foto vem da IA, quem já tem a
               imagem do produto precisa usar a dela. Mesmo helper do passo 2
               (validação + redução) para os dois caminhos não divergirem.
             */}
@@ -1928,7 +1928,7 @@ function PassoPronto({
 
       {slideEmEdicao && editando !== null ? (
         <section className="rounded-2xl bg-white p-4" style={{ border: "1px solid #E7E5E4" }}>
-          <p className="text-[12px] uppercase tracking-[0.14em]" style={{ color: "#A8A29E" }}>
+          <p className="text-[12px]" style={{ color: "#A8A29E" }}>
             Card {editando + 1}
           </p>
           <label className="mt-2 block text-[12px] font-semibold" style={{ color: "#57534E" }}>

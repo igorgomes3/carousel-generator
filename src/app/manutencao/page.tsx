@@ -44,7 +44,7 @@ export default function ManutencaoPage() {
         </h1>
         <p className="mt-2 text-[15px] leading-relaxed" style={{ color: COR.suave }}>
           O acesso está temporariamente desligado para uma atualização. Nada do que
-          você já criou foi perdido — volta assim que terminarmos.
+          você já criou foi perdido, volta assim que terminarmos.
         </p>
 
         <div

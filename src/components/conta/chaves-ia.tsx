@@ -105,7 +105,7 @@ export function ChavesIA() {
         tipo: "ok",
         texto:
           apagar === "llm" || apagar === "imagem"
-            ? "Chave removida — esta parte volta a usar a do administrador."
+            ? "Chave removida, esta parte volta a usar a do administrador."
             : "Chaves salvas. Valem para as suas gerações.",
       });
       void carregar();

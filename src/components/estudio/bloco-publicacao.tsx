@@ -82,7 +82,7 @@ export function BlocoPublicacao({
 
       {legenda ? (
         <div className="mt-3">
-          <label className="block text-[12px] font-semibold uppercase tracking-[0.12em]" style={{ color: COR.fraco }}>
+          <label className="block text-[12px] font-semibold" style={{ color: COR.fraco }}>
             Legenda
           </label>
           <textarea
@@ -126,7 +126,7 @@ export function BlocoPublicacao({
 
       {tags.length > 0 ? (
         <div className="mt-3">
-          <span className="block text-[12px] font-semibold uppercase tracking-[0.12em]" style={{ color: COR.fraco }}>
+          <span className="block text-[12px] font-semibold" style={{ color: COR.fraco }}>
             Hashtags
           </span>
           <p className="mt-1 flex flex-wrap gap-1.5">
@@ -147,7 +147,7 @@ export function BlocoPublicacao({
         {copiado === "falhou"
           ? "O navegador bloqueou a cópia. Selecione o texto e copie manualmente."
           : copiado
-            ? "Copiado — cole no Instagram."
+            ? "Copiado, cole no Instagram."
             : ""}
       </p>
     </section>

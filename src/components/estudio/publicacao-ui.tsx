@@ -247,7 +247,7 @@ export function OverlayPublicacao({
           {titulo}
         </h2>
         {etapa ? (
-          <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.08em]" style={{ color: COR.fraco }}>
+          <p className="mt-1 text-[12px] font-semibold" style={{ color: COR.fraco }}>
             Etapa {etapa.numero} de 3 · {etapa.rotulo}
           </p>
         ) : null}

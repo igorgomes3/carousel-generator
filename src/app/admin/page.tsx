@@ -85,7 +85,7 @@ const COR = {
 function Rotulo({ children }: { children: React.ReactNode }) {
   return (
     <span
-      className="block text-[12px] font-semibold uppercase tracking-[0.12em]"
+      className="block text-[12px] font-semibold"
       style={{ color: COR.fraco }}
     >
       {children}
@@ -299,7 +299,7 @@ export default function AdminPage() {
           </h1>
           <p className="mt-1 max-w-[560px] text-[14px]" style={{ color: COR.suave }}>
             Chaves de IA e credenciais de publicação. O que estiver aqui vale para todo o produto e
-            é herdado por todos os usuários — nenhum cliente configura chave.
+            é herdado por todos os usuários, nenhum cliente configura chave.
           </p>
         </header>
 
@@ -484,7 +484,7 @@ export default function AdminPage() {
                         lineHeight: 1.35,
                       }}
                     >
-                      {estado?.zernio?.webhookUrl ?? "—"}
+                      {estado?.zernio?.webhookUrl ?? "-"}
                     </code>
                     <button
                       type="button"
@@ -530,7 +530,7 @@ export default function AdminPage() {
                   </span>
                 ) : (
                   <span className="text-[12px]" style={{ color: COR.fraco }}>
-                    Faz uma chamada real à Zernio com a chave salva — salve antes de testar.
+                    Faz uma chamada real à Zernio com a chave salva, salve antes de testar.
                   </span>
                 )}
               </div>
@@ -582,7 +582,7 @@ export default function AdminPage() {
               <span className="text-[12px]" style={{ color: COR.fraco }}>
                 {estado?.atualizadoEm
                   ? `Última alteração: ${new Date(estado.atualizadoEm).toLocaleString("pt-BR")}${estado.atualizadoPor ? ` por ${estado.atualizadoPor}` : ""}`
-                  : "Nada salvo pelo painel ainda — os valores vêm do ambiente."}
+                  : "Nada salvo pelo painel ainda, os valores vêm do ambiente."}
               </span>
             </div>
 

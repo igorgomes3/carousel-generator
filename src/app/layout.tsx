@@ -125,7 +125,7 @@ export default function RootLayout({
 
             `crossOrigin="anonymous"` não é enfeite: sem ele a folha do Google é
             opaca para o JavaScript, o `html-to-image` não consegue ler as regras
-            `@font-face` e o PNG sai com fonte substituta — headline de 97 px
+            `@font-face` e o PNG sai com fonte substituta, headline de 97 px
             quebrava em 6 linhas no raster contra 4 na tela, e o teto de linhas
             cortava o texto no arquivo exportado (W98). O Google manda
             `access-control-allow-origin: *`, então o CORS libera a leitura. */}

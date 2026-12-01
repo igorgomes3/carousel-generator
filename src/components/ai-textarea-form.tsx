@@ -57,7 +57,7 @@ export function AITextAreaForm() {
         title: "Carrossel gerado",
         description: resultado.estrategia.ideia.angulo
           ? `Ângulo: ${resultado.estrategia.ideia.angulo.slice(0, 80)}`
-          : "Gerado sem planejamento — a etapa de estratégia falhou.",
+          : "Gerado sem planejamento, a etapa de estratégia falhou.",
       });
     } else {
       toast({

@@ -87,7 +87,7 @@ export function PresetPicker() {
   return (
     <div className="space-y-3">
       {/* Uma coluna, nao duas. O painel tem 190px: em duas colunas cada cartao
-          fica com 91px, a miniatura consome 51px e sobram 14px para o texto —
+          fica com 91px, a miniatura consome 51px e sobram 14px para o texto
           que entao vaza por cima do cartao vizinho. Em uma coluna o nome e a
           descricao cabem de verdade. */}
       <div className="flex flex-col gap-2">
@@ -96,7 +96,7 @@ export function PresetPicker() {
             key={p.slug}
             type="button"
             onClick={() => aplicar(p)}
-            title={`${p.nome} — ${p.descricao}`}
+            title={`${p.nome}, ${p.descricao}`}
             className={cn(
               "flex w-full items-center gap-2.5 overflow-hidden rounded-md border p-2 text-left transition-colors",
               ativo === p.slug
@@ -136,7 +136,7 @@ export function FundoPicker() {
             key={e.slug}
             type="button"
             onClick={() => setValue("config.theme.backgroundStyle", e.slug)}
-            title={`${e.nome} — ${e.descricao}`}
+            title={`${e.nome}, ${e.descricao}`}
             className={cn(
               "h-9 overflow-hidden rounded border",
               estilo === e.slug
@@ -150,7 +150,7 @@ export function FundoPicker() {
         ))}
       </div>
       <p className="break-words text-xs leading-snug text-muted-foreground">
-        {ESTILOS_FUNDO.find((e) => e.slug === estilo)?.nome ?? "Sólido"} —{" "}
+        {ESTILOS_FUNDO.find((e) => e.slug === estilo)?.nome ?? "Sólido"}{" "}
         {ESTILOS_FUNDO.find((e) => e.slug === estilo)?.descricao ?? "Cor chapada"}
       </p>
     </div>

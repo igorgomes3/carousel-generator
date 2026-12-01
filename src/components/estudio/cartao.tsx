@@ -585,7 +585,7 @@ export function Cartao({
       </div>
       {/* Legenda da guia em CSS, fora da arte: dentro do card, 24 px de arte
           viram 6 px na tela. Aqui ela tem tamanho de interface e continua
-          discreta — canto, 10 px, pastilha branca. */}
+          discreta, canto, 10 px, pastilha branca. */}
       {guia ? (
         <span
           aria-hidden

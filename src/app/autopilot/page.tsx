@@ -285,7 +285,7 @@ export default function AutopilotPage() {
             {/*
               Conversa primeiro, formulário depois. Quem chega de fora não sabe
               preencher "nicho" e "público"; contar o negócio é natural e o agente
-              organiza. O formulário continua visível para conferir/ajustar — é o
+              organiza. O formulário continua visível para conferir/ajustar, é o
               que dá controle a quem já sabe o que quer.
             */}
             <section
@@ -344,7 +344,7 @@ export default function AutopilotPage() {
               </div>
             </section>
             <section className="rounded-2xl bg-white p-4 sm:p-5" style={{ border: `1px solid ${COR.linha}` }}>
-              <label className="block text-[12px] font-semibold uppercase tracking-[0.12em]" style={{ color: COR.fraco }}>
+              <label className="block text-[12px] font-semibold" style={{ color: COR.fraco }}>
                 Instagram (opcional)
               </label>
               <div className="mt-1 flex items-center gap-2">
@@ -360,7 +360,7 @@ export default function AutopilotPage() {
                 />
               </div>
               <p className="mt-1 text-[12px]" style={{ color: COR.fraco }}>
-                Serve só para identificar o perfil. O conteúdo vem das respostas abaixo — o Instagram não
+                Serve só para identificar o perfil. O conteúdo vem das respostas abaixo, o Instagram não
                 é lido automaticamente.
               </p>
             </section>

@@ -79,7 +79,7 @@ export function GerarLegenda({
         Legenda e hashtags
       </h2>
       <p className="mt-1 text-[13px]" style={{ color: COR.suave }}>
-        Este carrossel ainda não tem legenda. A IA escreve a partir dos cards — depois você revisa,
+        Este carrossel ainda não tem legenda. A IA escreve a partir dos cards, depois você revisa,
         copia ou publica.
       </p>
       <button

@@ -83,7 +83,7 @@ export function PainelEntrada() {
           campo === "cadastroAberto"
             ? valor
               ? "Cadastro público aberto."
-              : "Cadastro público fechado — só entra quem tiver convite."
+              : "Cadastro público fechado, só entra quem tiver convite."
             : valor
               ? "Cadastro agora exige código de convite."
               : "Cadastro não exige mais convite.",

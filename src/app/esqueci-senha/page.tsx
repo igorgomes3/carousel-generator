@@ -35,7 +35,7 @@ export default function EsqueciSenhaPage() {
   useEffect(() => {
     if (params.get("expirado") === "1") {
       setErro(
-        "Esse link de redefinição expirou ou já foi usado. Peça um novo abaixo — ele vale uma vez só.",
+        "Esse link de redefinição expirou ou já foi usado. Peça um novo abaixo, ele vale uma vez só.",
       );
     }
   }, [params]);
@@ -110,7 +110,7 @@ export default function EsqueciSenhaPage() {
           </Button>
 
           <p className="text-xs text-muted-foreground">
-            O link vale por 1 hora. Se não chegar em alguns minutos, confira o spam — o envio
+            O link vale por 1 hora. Se não chegar em alguns minutos, confira o spam, o envio
             sai por um serviço de e-mail com limite de 2 mensagens por hora.
           </p>
 

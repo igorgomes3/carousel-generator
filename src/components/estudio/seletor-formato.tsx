@@ -84,7 +84,7 @@ export function SeletorDeFormato({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2
-          className="text-[13px] font-semibold uppercase tracking-[0.14em]"
+          className="text-[13px] font-semibold"
           style={{ color: "#57534E" }}
         >
           Formato do carrossel
@@ -95,12 +95,12 @@ export function SeletorDeFormato({
       </div>
       <p className="mt-2 text-[13px] leading-snug" style={{ color: "#57534E" }}>
         Formato é a estrutura que faz o carrossel ser salvo em vez de só rolado. Escolha o nicho
-        (opcional) e o formato — cada um mostra como começa.
+        (opcional) e o formato, cada um mostra como começa.
       </p>
 
       {/*
         Chips de nicho: `flex-wrap` e não `overflow-x: auto`. Rolagem horizontal
-        sem indicador esconde opção — no print do Igor o último chip ("Educa…")
+        sem indicador esconde opção, no print do Igor o último chip ("Educa…")
         morria na borda e ninguém sabia que havia mais três. Quebrando em linhas,
         todas as opções existem na tela; custa duas linhas de altura.
       */}
@@ -180,7 +180,7 @@ export function SeletorDeFormato({
               {ehSugerido && !formato ? (
                 <span
                   data-formato-badge
-                  className="mt-0.5 block text-[10px] font-bold uppercase tracking-[0.08em] [overflow-wrap:anywhere]"
+                  className="mt-0.5 block text-[10px] font-bold [overflow-wrap:anywhere]"
                   style={{ color: "#0E7490" }}
                 >
                   Sugerido
@@ -194,7 +194,7 @@ export function SeletorDeFormato({
                   data-formato-badge
                   className="mt-0.5 block text-[10px] leading-snug whitespace-normal [overflow-wrap:anywhere]"
                   style={{ color: "#78716C" }}
-                  title="Desempenho medido no topcarousels.com (22/11/2026). Mediana da biblioteca curada, subconjunto — não é a amostra total."
+                  title="Desempenho medido no topcarousels.com (22/11/2026). Mediana da biblioteca curada, subconjunto, não é a amostra total."
                 >
                   {mediana}
                 </span>
