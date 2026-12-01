@@ -25,6 +25,7 @@ const RAIZ = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const RASCUNHO = process.argv.includes("--rascunho");
 const PROJETO_ARG = (process.argv.find((a) => a.startsWith("--projeto=")) ?? "").split("=")[1] || null;
 const AGENDAR_ARG = (process.argv.find((a) => a.startsWith("--agendar=")) ?? "").split("=")[1] || null;
+const CHAVE_ARG = (process.argv.find((a) => a.startsWith("--chave=")) ?? "").split("=")[1] || "";
 
 const env = {};
 for (const linha of readFileSync(`${RAIZ}/.env.local`, "utf8").split("\n")) {
@@ -149,7 +150,10 @@ async function criarPost({ accountId, legenda, urls, agendarPara, projetoId, ras
     headers: {
       authorization: `Bearer ${ZK}`,
       "content-type": "application/json",
-      "idempotency-key": `autopilot-${projetoId}`,
+      // Chave por execução: antes era fixa por projeto e o provedor devolvia o
+      // post ANTIGO (com os cards sem foto) como se fosse a publicação nova.
+      // Agora cada envio tem a sua; o duplo clique continua barrado pela UI.
+      "idempotency-key": CHAVE_ARG || `autopilot-${projetoId}-${Date.now()}`,
     },
     body: JSON.stringify(corpo),
   });

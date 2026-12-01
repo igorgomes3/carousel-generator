@@ -15,6 +15,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { spawn } from "node:child_process";
+import crypto from "node:crypto";
 import path from "node:path";
 
 import { exigirSessao } from "@/lib/auth/supabase-servidor";
@@ -64,7 +65,8 @@ export async function POST(request: NextRequest) {
 
   const agendar = typeof corpo?.agendarPara === "string" && corpo.agendarPara ? corpo.agendarPara : "";
   const script = path.join(process.cwd(), "scripts", "autopilot-publicar.mjs");
-  const args = [script, `--projeto=${projetoId}`];
+  const chaveEnvio = crypto.randomUUID();
+  const args = [script, `--projeto=${projetoId}`, `--chave=${chaveEnvio}`];
   if (agendar) args.push(`--agendar=${agendar}`);
   // `rascunho` existe para teste de fumaça: cria no provedor sem publicar.
   if (corpo?.rascunho === true) args.push("--rascunho");
