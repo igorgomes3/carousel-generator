@@ -22,7 +22,6 @@
  */
 import { useCallback, useEffect, useState } from "react";
 
-import { cardComoDataUrl } from "@/lib/estudio/exportar";
 import { ModalConfirmar, OverlayPublicacao, type FasePublicacao } from "@/components/estudio/publicacao-ui";
 
 const COR = {
@@ -39,19 +38,6 @@ interface EstadoSocial {
   configurado: boolean;
   conectado: boolean;
   username: string | null;
-}
-
-/** Rasteriza os cards do palco de export, um por um, avisando o progresso. */
-async function cardsCompostos(aoAndar?: (feitos: number, total: number) => void): Promise<string[]> {
-  const nodes = Array.from(document.querySelectorAll<HTMLElement>("[data-card-export]")).slice(0, 20);
-  aoAndar?.(0, nodes.length);
-  const urls: string[] = [];
-  for (let i = 0; i < nodes.length; i += 1) {
-    const url = await cardComoDataUrl(nodes[i]);
-    if (url) urls.push(url);
-    aoAndar?.(i + 1, nodes.length);
-  }
-  return urls;
 }
 
 export function PublicarInstagram({
@@ -108,49 +94,35 @@ export function PublicarInstagram({
     window.location.href = dados.authUrl;
   }, []);
 
+  /**
+   * Publicação pelo servidor.
+   *
+   * O navegador deixou de rasterizar: ele pedia ao próprio renderizador do job
+   * diário (Chromium) para montar os cards a partir de `/render/<token>`. Assim a
+   * foto entra sempre, mesmo em aba antiga ou quando a imagem falha no browser —
+   * foi essa falha silenciosa que publicou dois posts de fundo preto.
+   */
   const publicar = useCallback(async () => {
     setConfirmando(false);
     setErro(null);
     setResultado({});
     setProgresso({ atual: 0, total: 0 });
-    setFase("preparando");
+    setFase("publicando");
 
     try {
-      const cards = await cardsCompostos((feitos, total) => setProgresso({ atual: feitos, total }));
-      if (cards.length === 0) throw new Error("Não foi possível preparar os cards para publicar.");
-
-      setFase("enviando");
-      setProgresso({ atual: 0, total: cards.length });
-      const urls: string[] = [];
-      for (let i = 0; i < cards.length; i += 1) {
-        const res = await fetch("/api/social/midia", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ imagem: cards[i], nome: `card-${String(i + 1).padStart(2, "0")}.png` }),
-        });
-        const dados = (await res.json().catch(() => ({}))) as { url?: string; erro?: string };
-        if (!res.ok || !dados.url) {
-          throw new Error(dados.erro ?? `Falha ao enviar o card ${i + 1}.`);
-        }
-        urls.push(dados.url);
-        setProgresso({ atual: i + 1, total: cards.length });
-      }
-
-      setFase("publicando");
-      const texto = [legenda?.trim(), (hash ?? []).join(" ")].filter(Boolean).join("\n\n");
-      const res = await fetch("/api/social/post", {
+      if (!projetoId) throw new Error("Salve o projeto antes de publicar.");
+      const res = await fetch("/api/social/publicar-projeto", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           projetoId,
-          legenda: texto,
-          urls,
           agendarPara: agendar ? new Date(agendar).toISOString() : null,
         }),
       });
       const dados = (await res.json().catch(() => ({}))) as {
         permalink?: string | null;
         agendadoPara?: string | null;
+        cards?: number | null;
         erro?: string;
       };
       if (!res.ok) throw new Error(dados.erro ?? "A publicação falhou.");
@@ -158,9 +130,6 @@ export function PublicarInstagram({
       setResultado({ permalink: dados.permalink ?? null, agendadoPara: dados.agendadoPara ?? null });
       setFase("sucesso");
     } catch (e) {
-      // `fetch` cru lança "Failed to fetch" — texto de máquina, em inglês, que não
-      // diz o que fazer. Traduzimos o caso de rede; o resto já vem em português
-      // das nossas rotas.
       const bruto = e instanceof Error ? e.message : "";
       const rede = /failed to fetch|networkerror|load failed/i.test(bruto);
       setErro(
@@ -170,7 +139,7 @@ export function PublicarInstagram({
       );
       setFase("erro");
     }
-  }, [agendar, hash, legenda, projetoId]);
+  }, [agendar, projetoId]);
 
   if (!estado?.configurado) return null;
 

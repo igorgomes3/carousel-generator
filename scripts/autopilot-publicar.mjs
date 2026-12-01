@@ -23,6 +23,8 @@ import { readFileSync } from "node:fs";
 
 const RAIZ = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const RASCUNHO = process.argv.includes("--rascunho");
+const PROJETO_ARG = (process.argv.find((a) => a.startsWith("--projeto=")) ?? "").split("=")[1] || null;
+const AGENDAR_ARG = (process.argv.find((a) => a.startsWith("--agendar=")) ?? "").split("=")[1] || null;
 
 const env = {};
 for (const linha of readFileSync(`${RAIZ}/.env.local`, "utf8").split("\n")) {
@@ -75,13 +77,36 @@ function quandoPublicar(hora) {
   return new Date(agora.getTime() + diferenca).toISOString();
 }
 
-async function renderizarCards(token) {
+async function renderizarCards(token, esperaImagem = []) {
   const browser = await chromium.launch();
   try {
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 1400 } });
     const page = await ctx.newPage();
     await page.goto(`${APP}/render/${token}`, { waitUntil: "networkidle", timeout: 60_000 });
     await page.waitForTimeout(1500);
+
+    /**
+     * Conferência (crítica do critic, 01/12/2026): PNG válido com a foto ausente
+     * passa por qualquer teste de tamanho. Antes de rasterizar, cada card que o
+     * documento diz ter imagem precisa de um <img> já decodificado e em data URL.
+     * Sem isso, aborta em vez de publicar card chapado.
+     */
+    const estado = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("[data-card-export]")).map((n) => {
+        const img = n.querySelector("img");
+        if (!img) return { tem: false, ok: false, data: false };
+        const src = img.getAttribute("src") ?? "";
+        return { tem: true, ok: img.complete && img.naturalWidth > 0, data: src.startsWith("data:") };
+      }),
+    );
+    for (let i = 0; i < esperaImagem.length; i += 1) {
+      if (!esperaImagem[i]) continue;
+      const e = estado[i];
+      if (!e || !e.tem || !e.ok || !e.data) {
+        throw new Error(`card ${i + 1}: a imagem não carregou no renderizador`);
+      }
+    }
+
     const nodes = page.locator("[data-card-export]");
     const total = await nodes.count();
     const cards = [];
@@ -134,6 +159,85 @@ async function criarPost({ accountId, legenda, urls, agendarPara, projetoId, ras
 }
 
 /* ------------------------------------------------------------------ */
+
+/**
+ * Modo `--projeto=<id>`: publica UM projeto, do servidor.
+ *
+ * É o caminho usado pelo botão da interface. Rasterizar no navegador dependia do
+ * bundle carregado na aba (aba antiga publicava card sem foto) e do fetch das
+ * imagens com cookie; aqui o renderizador é o mesmo Chromium do job diário, com
+ * as imagens lidas do disco. Uma execução, um resultado verificável.
+ */
+if (PROJETO_ARG) {
+  const linhasProjeto = await sb(
+    `projetos?select=id,documento,token_publico&id=eq.${PROJETO_ARG}&limit=1`,
+  );
+  const projeto = (linhasProjeto.dados ?? [])[0];
+  if (!projeto) {
+    console.log(`RESULT=${JSON.stringify({ ok: false, erro: "Projeto não encontrado." })}`);
+    process.exit(0);
+  }
+
+  const doc = projeto.documento ?? {};
+  const dono = (await sb(`projetos?select=auth_user_id&id=eq.${PROJETO_ARG}&limit=1`)).dados?.[0]?.auth_user_id;
+  const conta = (await sb(`contas_sociais?select=zernio_account_id,status&user_id=eq.${dono}&plataforma=eq.instagram&limit=1`)).dados?.[0];
+
+  if (!conta?.zernio_account_id || conta.status !== "conectado") {
+    console.log(`RESULT=${JSON.stringify({ ok: false, erro: "Conecte o Instagram antes de publicar." })}`);
+    process.exit(0);
+  }
+
+  const temImagem = (doc.slides ?? []).some((s) => Boolean(s?.imagem));
+  if (!temImagem) {
+    console.log(`RESULT=${JSON.stringify({ ok: false, erro: "Este carrossel está sem imagens. Gere a capa e tente de novo." })}`);
+    process.exit(0);
+  }
+
+  const legenda = [String(doc.legenda ?? "").trim(), (doc.hashtags ?? []).join(" ")].filter(Boolean).join("\n\n");
+  if (!legenda) {
+    console.log(`RESULT=${JSON.stringify({ ok: false, erro: "O carrossel precisa de legenda para publicar." })}`);
+    process.exit(0);
+  }
+
+  try {
+    const esperaImagem = (doc.slides ?? []).map((s) => Boolean(s?.imagem));
+    const cards = await renderizarCards(projeto.token_publico, esperaImagem);
+    if (cards.length === 0) throw new Error("nenhum card renderizado");
+    const urls = [];
+    for (let i = 0; i < cards.length; i += 1) {
+      urls.push(await subir(cards[i], `card-${String(i + 1).padStart(2, "0")}.png`));
+    }
+    const agendarPara = AGENDAR_ARG || (RASCUNHO ? null : quandoPublicar("09:00"));
+    const post = await criarPost({
+      accountId: conta.zernio_account_id,
+      legenda,
+      urls,
+      agendarPara: RASCUNHO ? null : (AGENDAR_ARG ? agendarPara : null),
+      projetoId: projeto.id,
+      rascunho: RASCUNHO,
+    });
+    const permalink = post?.platforms?.[0]?.platformPostUrl ?? null;
+    await sb(`posts_sociais`, {
+      method: "POST",
+      headers: { prefer: "return=minimal" },
+      body: JSON.stringify({
+        user_id: dono,
+        projeto_id: projeto.id,
+        zernio_post_id: post._id ?? null,
+        plataforma: "instagram",
+        status: post.status ?? (RASCUNHO ? "rascunho" : "publicado"),
+        permalink,
+        agendado_para: RASCUNHO ? null : AGENDAR_ARG,
+      }),
+    });
+    console.log(`RESULT=${JSON.stringify({ ok: true, postId: post._id ?? null, status: post.status ?? null, permalink, cards: cards.length })}`);
+    process.exit(0);
+  } catch (erro) {
+    const msg = erro instanceof Error ? erro.message : String(erro);
+    console.log(`RESULT=${JSON.stringify({ ok: false, erro: msg })}`);
+    process.exit(0);
+  }
+}
 
 const hoje = hojeSP();
 const perfis = await sb(
@@ -191,7 +295,8 @@ for (const perfil of perfis.dados ?? []) {
   }
 
   try {
-    const cards = await renderizarCards(projeto.token_publico);
+    const esperaImagem = (doc.slides ?? []).map((s) => Boolean(s?.imagem));
+    const cards = await renderizarCards(projeto.token_publico, esperaImagem);
     if (cards.length === 0) throw new Error("nenhum card renderizado");
     const urls = [];
     for (let i = 0; i < cards.length; i += 1) {
