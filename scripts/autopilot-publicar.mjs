@@ -186,6 +186,25 @@ if (PROJETO_ARG) {
   const dono = (await sb(`projetos?select=auth_user_id&id=eq.${PROJETO_ARG}&limit=1`)).dados?.[0]?.auth_user_id;
   const conta = (await sb(`contas_sociais?select=zernio_account_id,status&user_id=eq.${dono}&plataforma=eq.instagram&limit=1`)).dados?.[0];
 
+  /**
+   * Defesa em profundidade: a conta tem de estar sob o profile DESTE usuário.
+   * Se o id do banco apontar para conta de outro profile, aborta em vez de
+   * publicar no perfil alheio.
+   */
+  const perfilDoUsuario = (await sb(`contas_sociais?select=zernio_profile_id&user_id=eq.${dono}&plataforma=eq.instagram&limit=1`)).dados?.[0]?.zernio_profile_id;
+  if (perfilDoUsuario && conta?.zernio_account_id) {
+    const contasDoPerfil = await fetch(`https://zernio.com/api/v1/accounts?profileId=${perfilDoUsuario}`, {
+      headers: { authorization: `Bearer ${ZK}` },
+    }).then((r) => r.json()).catch(() => null);
+    const pertence = (contasDoPerfil?.accounts ?? []).some(
+      (a) => (a.accountId ?? a._id) === conta.zernio_account_id,
+    );
+    if (!pertence) {
+      console.log(`RESULT=${JSON.stringify({ ok: false, erro: "A conta conectada não pertence a este perfil. Reconecte o Instagram." })}`);
+      process.exit(0);
+    }
+  }
+
   if (!conta?.zernio_account_id || conta.status !== "conectado") {
     console.log(`RESULT=${JSON.stringify({ ok: false, erro: "Conecte o Instagram antes de publicar." })}`);
     process.exit(0);

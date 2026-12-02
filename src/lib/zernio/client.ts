@@ -159,7 +159,15 @@ export async function garantirPerfil(
   });
   if (busca.ok) {
     const lista = Array.isArray(busca.dados) ? busca.dados : busca.dados?.profiles ?? [];
-    const achado = lista.find((p) => p.externalId === userId) ?? lista[0];
+    /**
+     * Só aceita profile com o `externalId` DESTE usuário.
+     *
+     * Antes havia `?? lista[0]`: se o filtro do provedor não recortasse (ou viesse
+     * a lista inteira do workspace), o primeiro profile era usado — e tudo que a
+     * pessoa publicava caía na conta do primeiro cliente. Silêncio aqui é o pior
+     * tipo de erro: publica no perfil errado sem ninguém notar.
+     */
+    const achado = lista.find((p) => p.externalId === userId);
     if (achado?._id) return { ok: true, status: 200, dados: achado, erro: null };
   }
 
@@ -199,6 +207,21 @@ export async function concluirConexao(
     caminho: `/connect/instagram?${queryString}`,
     corpo: {},
   });
+}
+
+/**
+ * Confere que a conta pertence MESMO ao profile informado.
+ *
+ * Defesa em profundidade: o id da conta vem do nosso banco, mas antes de publicar
+ * vale confirmar no provedor que ela está sob o profile deste usuário.
+ */
+export async function contaPertenceAoPerfil(
+  profileId: string,
+  accountId: string,
+): Promise<boolean> {
+  const contas = await contasDoPerfil(profileId);
+  if (!contas.ok) return false;
+  return (contas.dados?.accounts ?? []).some((c) => c.accountId === accountId);
 }
 
 /** Contas conectadas de um profile (usado para saber se pode publicar). */

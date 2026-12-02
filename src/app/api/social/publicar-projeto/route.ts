@@ -20,7 +20,8 @@ import path from "node:path";
 
 import { exigirSessao } from "@/lib/auth/supabase-servidor";
 import { lerProjeto } from "@/lib/estudio/armazenamento";
-import { zernioConfigurado } from "@/lib/zernio/client";
+import { contaPertenceAoPerfil, zernioConfigurado } from "@/lib/zernio/client";
+import { lerContaDoUsuario } from "@/lib/social/repo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -59,6 +60,19 @@ export async function POST(request: NextRequest) {
   if (!projeto.slides.some((s) => Boolean(s.imagem))) {
     return NextResponse.json(
       { erro: "Este carrossel está sem imagens. Gere a capa antes de publicar." },
+      { status: 409 },
+    );
+  }
+
+  // A conta usada tem de ser a que ESTE usuário conectou.
+  const conta = await lerContaDoUsuario(portao.sessao).catch(() => null);
+  if (!conta?.accountId || !conta.profileId) {
+    return NextResponse.json({ erro: "Conecte o Instagram antes de publicar." }, { status: 409 });
+  }
+  const pertence = await contaPertenceAoPerfil(conta.profileId, conta.accountId).catch(() => false);
+  if (!pertence) {
+    return NextResponse.json(
+      { erro: "A conta conectada não pertence ao seu perfil. Reconecte o Instagram em Configurações." },
       { status: 409 },
     );
   }
