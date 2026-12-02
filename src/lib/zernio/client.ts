@@ -221,13 +221,16 @@ export async function contaPertenceAoPerfil(
 ): Promise<boolean> {
   const contas = await contasDoPerfil(profileId);
   if (!contas.ok) return false;
-  return (contas.dados?.accounts ?? []).some((c) => c.accountId === accountId);
+  // O provedor expõe o id da conta em `_id` (e às vezes em `accountId`).
+  return (contas.dados?.accounts ?? []).some((c) => (c.accountId ?? c._id) === accountId);
 }
 
 /** Contas conectadas de um profile (usado para saber se pode publicar). */
 export async function contasDoPerfil(
   profileId: string,
-): Promise<RespostaZernio<{ accounts?: { accountId?: string; username?: string; platform?: string }[] }>> {
+): Promise<
+  RespostaZernio<{ accounts?: { accountId?: string; _id?: string; username?: string; platform?: string }[] }>
+> {
   return chamar({ caminho: `/accounts?profileId=${encodeURIComponent(profileId)}` });
 }
 
