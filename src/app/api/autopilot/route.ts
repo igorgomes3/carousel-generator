@@ -60,6 +60,7 @@ export async function POST(request: NextRequest) {
         publicarAutomaticamente?: boolean;
         horaPublicacao?: string;
         gerarCapaAutomaticamente?: boolean;
+        imagensPorSlide?: boolean;
       }
     | null;
   if (!corpo) return NextResponse.json({ erro: "JSON inválido" }, { status: 400 });
@@ -85,6 +86,7 @@ export async function POST(request: NextRequest) {
     publicarAutomaticamente: corpo.publicarAutomaticamente,
     horaPublicacao: hora,
     gerarCapaAutomaticamente: corpo.gerarCapaAutomaticamente,
+    imagensPorSlide: corpo.imagensPorSlide,
   });
 
   if (!resultado.ok) {

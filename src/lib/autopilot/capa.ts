@@ -16,11 +16,16 @@ export interface CapaGerada {
   modelo: string;
 }
 
-export async function gerarCapaDoPost(tema: string): Promise<CapaGerada | null> {
+export async function gerarCapaDoPost(
+  tema: string,
+  /** Título do card: quando vem, a imagem é feita para aquele slide específico. */
+  tituloDoCard?: string,
+): Promise<CapaGerada | null> {
   const cfg = await configEfetiva();
   if (!cfg.imagemApiKey) return null;
 
-  const prompt = `Fotografia editorial de fundo para um card de Instagram sobre: ${tema}.
+  const assunto = tituloDoCard?.trim() ? `${tema} (card: ${tituloDoCard.trim()})` : tema;
+  const prompt = `Fotografia editorial de fundo para um card de Instagram sobre: ${assunto}.
 Composição limpa com espaço vazio no topo para texto, luz natural, cores sóbrias.
 Sem texto, sem letras, sem logotipo, sem marca d'água.`;
 

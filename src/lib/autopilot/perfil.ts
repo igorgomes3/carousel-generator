@@ -43,6 +43,8 @@ export interface PerfilAutomacao {
   horaPublicacao: string;
   /** Gerar a capa (1 imagem/dia) junto com o post automático. */
   gerarCapaAutomaticamente: boolean;
+  /** Gerar uma imagem por card em vez de repetir a capa. */
+  imagensPorSlide: boolean;
   /** Histórico da conversa (usuário + agente), como veio do banco. */
   conversa: { papel: "usuario" | "agente"; texto: string }[];
   postsSemAbrir: number;
@@ -61,6 +63,7 @@ interface LinhaPerfil {
   publicar_automaticamente: boolean | null;
   hora_publicacao: string | null;
   gerar_capa_automaticamente: boolean | null;
+  imagens_por_slide: boolean | null;
   posts_sem_abrir: number | null;
   conversa: unknown;
   ultima_execucao_em: string | null;
@@ -69,7 +72,7 @@ interface LinhaPerfil {
 }
 
 const CAMPOS =
-  "user_id,ativo,liberado,ig_handle,briefing,historico_temas,publicar_automaticamente,hora_publicacao,gerar_capa_automaticamente,conversa,posts_sem_abrir,ultima_execucao_em,ultimo_status,ultimo_erro";
+  "user_id,ativo,liberado,ig_handle,briefing,historico_temas,publicar_automaticamente,hora_publicacao,gerar_capa_automaticamente,imagens_por_slide,conversa,posts_sem_abrir,ultima_execucao_em,ultimo_status,ultimo_erro";
 
 /** Só o que a entrevista pergunta — nada de campo que a tela não coleta. */
 export function normalizarBriefing(bruto: unknown): Briefing {
@@ -127,6 +130,7 @@ function daLinha(linha: LinhaPerfil): PerfilAutomacao {
     publicarAutomaticamente: Boolean(linha.publicar_automaticamente),
     horaPublicacao: linha.hora_publicacao ?? "09:00",
     gerarCapaAutomaticamente: linha.gerar_capa_automaticamente ?? true,
+    imagensPorSlide: Boolean(linha.imagens_por_slide),
     conversa: normalizarConversa(linha.conversa),
     postsSemAbrir: Number(linha.posts_sem_abrir ?? 0),
     ultimaExecucaoEm: linha.ultima_execucao_em,
@@ -162,6 +166,7 @@ export interface GravarPerfil {
   /** "HH:MM" validado antes de gravar. */
   horaPublicacao?: string;
   gerarCapaAutomaticamente?: boolean;
+  imagensPorSlide?: boolean;
   /** Histórico da conversa (só a rota de conversa usa). */
   conversa?: { papel: "usuario" | "agente"; texto: string }[];
 }
@@ -183,6 +188,7 @@ export async function gravarPerfilDoUsuario(
   if (dados.horaPublicacao !== undefined) corpo.hora_publicacao = dados.horaPublicacao;
   if (dados.gerarCapaAutomaticamente !== undefined)
     corpo.gerar_capa_automaticamente = dados.gerarCapaAutomaticamente;
+  if (dados.imagensPorSlide !== undefined) corpo.imagens_por_slide = dados.imagensPorSlide;
   if (dados.conversa !== undefined) corpo.conversa = dados.conversa;
 
   /**

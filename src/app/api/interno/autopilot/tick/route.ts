@@ -43,7 +43,7 @@ import { gerarCapaDoPost } from "@/lib/autopilot/capa";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 300;
+export const maxDuration = 600;
 
 const SLIDES_DO_POST = 6;
 
@@ -135,9 +135,20 @@ export async function POST(request: NextRequest) {
    * capa"). Só quando o perfil pede; sem capa o card sai em cor sólida.
    */
   if (perfil.gerarCapaAutomaticamente) {
-    const capa = await gerarCapaDoPost(pauta.tema);
-    if (capa) {
-      for (const s of slides) s.imagem = capa.dataUrl;
+    if (perfil.imagensPorSlide) {
+      /**
+       * Uma imagem por card: mais bonito, mais caro (N imagens/dia). Sequencial de
+       * propósito — gerar em paralelo derruba a VPS e estoura o limite do provedor.
+       */
+      for (const slide of slides) {
+        const imagem = await gerarCapaDoPost(pauta.tema, slide.titulo);
+        if (imagem) slide.imagem = imagem.dataUrl;
+      }
+    } else {
+      const capa = await gerarCapaDoPost(pauta.tema);
+      if (capa) {
+        for (const s of slides) s.imagem = capa.dataUrl;
+      }
     }
   }
 

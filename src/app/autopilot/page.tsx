@@ -45,6 +45,7 @@ interface Perfil {
   publicarAutomaticamente?: boolean;
   horaPublicacao?: string;
   gerarCapaAutomaticamente?: boolean;
+  imagensPorSlide?: boolean;
   ativo: boolean;
   liberado: boolean;
   briefing: Briefing;
@@ -90,6 +91,7 @@ export default function AutopilotPage() {
   const [publicarAuto, setPublicarAuto] = useState(false);
   const [hora, setHora] = useState("09:00");
   const [capaAuto, setCapaAuto] = useState(true);
+  const [porSlide, setPorSlide] = useState(false);
   const [podeLiberar, setPodeLiberar] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -131,6 +133,7 @@ export default function AutopilotPage() {
       setPublicarAuto(Boolean(dados.perfil?.publicarAutomaticamente));
       setHora(dados.perfil?.horaPublicacao ?? "09:00");
       setCapaAuto(dados.perfil?.gerarCapaAutomaticamente ?? true);
+      setPorSlide(Boolean(dados.perfil?.imagensPorSlide));
       setPodeLiberar(Boolean(dados.podeLiberar));
       if (dados.perfil) {
         // Histórico gravado: sem isso a conversa "sumia" ao recarregar e parecia
@@ -182,6 +185,7 @@ export default function AutopilotPage() {
         publicarAutomaticamente: publicarAuto,
         horaPublicacao: hora,
         gerarCapaAutomaticamente: capaAuto,
+        imagensPorSlide: porSlide,
       }),
     });
     const dados = (await res.json().catch(() => ({}))) as { erro?: string };
@@ -532,6 +536,46 @@ export default function AutopilotPage() {
                   </span>
                 </span>
               </label>
+
+              {capaAuto ? (
+                <fieldset className="mt-3 grid gap-2">
+                  <legend className="text-[12px] font-medium" style={{ color: COR.suave }}>
+                    Imagens do carrossel
+                  </legend>
+                  <label className="flex items-start gap-2 text-[14px]" style={{ color: COR.tinta }}>
+                    <input
+                      type="radio"
+                      name="imagens-modo"
+                      checked={!porSlide}
+                      onChange={() => setPorSlide(false)}
+                      className="mt-1"
+                      style={{ accentColor: COR.acao }}
+                    />
+                    <span>
+                      Capa única em todos os cards
+                      <span className="block text-[12px]" style={{ color: COR.fraco }}>
+                        1 imagem por dia. Os cards usam a mesma capa.
+                      </span>
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-2 text-[14px]" style={{ color: COR.tinta }}>
+                    <input
+                      type="radio"
+                      name="imagens-modo"
+                      checked={porSlide}
+                      onChange={() => setPorSlide(true)}
+                      className="mt-1"
+                      style={{ accentColor: COR.acao }}
+                    />
+                    <span>
+                      Uma imagem por card
+                      <span className="block text-[12px]" style={{ color: COR.fraco }}>
+                        Uma imagem por slide (até 6 por dia). Mais custo, carrossel mais rico.
+                      </span>
+                    </span>
+                  </label>
+                </fieldset>
+              ) : null}
 
               <label className="mt-3 grid gap-1" style={{ maxWidth: 180 }}>
                 <span className="text-[12px] font-medium" style={{ color: COR.suave }}>
