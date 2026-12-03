@@ -315,6 +315,14 @@ export function Estudio() {
         setAbrindoProjeto(false);
         return;
       }
+      /**
+       * Post automático aberto = freio de inatividade zerado. É o que o aviso do
+       * painel prometia ("abra qualquer post") e não acontecia.
+       */
+      if (projeto.origem === "autopilot") {
+        void fetch("/api/autopilot/aberto", { method: "POST" }).catch(() => {});
+      }
+
       setTemplateId(projeto.templateId);
       setTema(projeto.tema);
       setCarrossel({

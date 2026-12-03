@@ -86,6 +86,20 @@ export async function marcarContaConectada(
   );
 }
 
+/** Marca a conta como desconectada e limpa o accountId (o profile permanece). */
+export async function limparContaDoUsuario(userId: string): Promise<void> {
+  await comoServico<null>(`contas_sociais?user_id=eq.${userId}&plataforma=eq.instagram`, {
+    method: "PATCH",
+    headers: { prefer: "return=minimal" },
+    body: JSON.stringify({
+      zernio_account_id: null,
+      username: null,
+      status: "desconectado",
+      atualizado_em: new Date().toISOString(),
+    }),
+  });
+}
+
 export async function registrarPostSocial(dados: {
   userId: string;
   projetoId: string | null;

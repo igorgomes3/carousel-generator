@@ -182,6 +182,19 @@ export async function gravarPerfilDoUsuario(
   const corpo: Record<string, unknown> = { atualizado_em: new Date().toISOString() };
   if (dados.briefing !== undefined) corpo.briefing = dados.briefing;
   if (dados.ativo !== undefined) corpo.ativo = dados.ativo;
+  /**
+   * Reativar no painel tem de LIMPAR o freio de inatividade.
+   *
+   * `registrarPostNaoAberto` pausa com `ativo=false, ultimo_status=pausado_por_inatividade,
+   * posts_sem_abrir=3`. Se o usuário só religa o piloto, `ativo` volta a true mas o
+   * contador continua em 3 — e o job nunca mais considera o perfil elegível. Foi
+   * por isso que o post do Clécio parou em 03/12/2026 mesmo com o piloto "ativo".
+   */
+  if (dados.ativo === true) {
+    corpo.posts_sem_abrir = 0;
+    corpo.ultimo_status = "ok";
+    corpo.ultimo_erro = null;
+  }
   if (dados.igHandle !== undefined) corpo.ig_handle = dados.igHandle;
   if (dados.publicarAutomaticamente !== undefined)
     corpo.publicar_automaticamente = dados.publicarAutomaticamente;

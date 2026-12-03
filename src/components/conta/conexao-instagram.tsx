@@ -15,6 +15,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
+import { ModalConfirmar } from "@/components/estudio/publicacao-ui";
+
 const COR = {
   tinta: "#0B1220",
   suave: "#475467",
@@ -41,6 +43,7 @@ export function ConexaoInstagram() {
   const [estado, setEstado] = useState<EstadoSocial | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [confirmando, setConfirmando] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -79,6 +82,22 @@ export function ConexaoInstagram() {
       return;
     }
     window.location.href = dados.authUrl;
+  }, []);
+
+  const desconectar = useCallback(async () => {
+    setConfirmando(false);
+    setOcupado(true);
+    try {
+      const res = await fetch("/api/social/desconectar", { method: "POST" });
+      const dados = (await res.json().catch(() => ({}))) as { erro?: string };
+      if (!res.ok) throw new Error(dados.erro ?? "Não foi possível desconectar.");
+      setEstado((atual) => (atual ? { ...atual, conectado: false, username: null } : atual));
+      setAviso({ tipo: "ok", texto: "Instagram desconectado. Agora conecte a conta certa." });
+    } catch (e) {
+      setAviso({ tipo: "erro", texto: e instanceof Error ? e.message : "Não foi possível desconectar." });
+    } finally {
+      setOcupado(false);
+    }
   }, []);
 
   if (!estado?.configurado) return null;
@@ -121,6 +140,17 @@ export function ConexaoInstagram() {
         >
           {ocupado ? "Abrindo..." : estado.conectado ? "Reconectar Instagram" : "Conectar Instagram"}
         </button>
+        {estado.conectado ? (
+          <button
+            type="button"
+            onClick={() => setConfirmando(true)}
+            disabled={ocupado}
+            className="min-h-[44px] rounded-xl px-4 py-2.5 text-[14px] font-semibold disabled:opacity-60"
+            style={{ backgroundColor: "#fff", color: COR.erro, border: `1px solid ${COR.borda}` }}
+          >
+            Desconectar
+          </button>
+        ) : null}
         <a
           href="/projetos"
           className="min-h-[44px] rounded-xl px-4 py-2.5 text-[14px] font-semibold"
@@ -129,6 +159,15 @@ export function ConexaoInstagram() {
           Ir para meus projetos
         </a>
       </div>
+
+      <ModalConfirmar
+        aberto={confirmando}
+        titulo="Desconectar o Instagram?"
+        descricao={`A conta ${estado.username ? `@${estado.username} ` : ""}sai deste perfil. Você poderá conectar outra em seguida.`}
+        rotuloConfirmar="Desconectar"
+        onConfirmar={() => void desconectar()}
+        onCancelar={() => setConfirmando(false)}
+      />
 
       {aviso ? (
         <p

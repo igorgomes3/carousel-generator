@@ -335,6 +335,17 @@ export async function criarPost(
   return chamar({ metodo: "POST", caminho: "/posts", corpo, idempotencia: pedido.idempotencia });
 }
 
+/**
+ * Desconecta a conta do Instagram no provedor.
+ *
+ * Necessário porque o OAuth da Meta reaproveita a sessão do navegador: quem está
+ * logado no Instagram no momento do clique é a conta que conecta — mesmo que a
+ * pessoa queira outra. Sem desconectar, não há como trocar de conta.
+ */
+export async function desconectarConta(accountId: string): Promise<RespostaZernio<unknown>> {
+  return chamar({ metodo: "DELETE", caminho: `/accounts/${encodeURIComponent(accountId)}` });
+}
+
 /** Retira do ar um post publicado (suporte varia por plataforma). */
 export async function despublicar(postId: string): Promise<RespostaZernio<unknown>> {
   return chamar({ metodo: "POST", caminho: `/posts/${encodeURIComponent(postId)}/unpublish`, corpo: {} });
