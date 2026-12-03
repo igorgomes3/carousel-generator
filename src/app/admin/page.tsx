@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 
 import { TopoApp } from "@/components/carrosseis/topo-app";
 import { PainelEntrada } from "@/components/admin/painel-entrada";
+import { PainelAutomacao } from "@/components/admin/painel-automacao";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { carregarUsuario, type UsuarioCarrossel } from "@/lib/auth/sessao";
@@ -323,6 +324,7 @@ export default function AdminPage() {
         ) : (
           <div className="space-y-6">
             <PainelEntrada />
+            <PainelAutomacao />
 
             <section className="rounded-2xl bg-white p-4 sm:p-5" style={{ border: `1px solid ${COR.linha}` }}>
               <h2 className="text-[15px] font-semibold" style={{ color: COR.tinta }}>
