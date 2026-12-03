@@ -191,9 +191,10 @@ export async function gravarPerfilDoUsuario(
    * por isso que o post do Clécio parou em 03/12/2026 mesmo com o piloto "ativo".
    */
   if (dados.ativo === true) {
+    // `posts_sem_abrir` está no grant do usuário; `ultimo_status`/`ultimo_erro`
+    // NÃO estão — e enviá-los junto fazia o PATCH inteiro falhar com 42501. O
+    // reset desses dois é feito com service_role logo abaixo.
     corpo.posts_sem_abrir = 0;
-    corpo.ultimo_status = "ok";
-    corpo.ultimo_erro = null;
   }
   if (dados.igHandle !== undefined) corpo.ig_handle = dados.igHandle;
   if (dados.publicarAutomaticamente !== undefined)
@@ -213,6 +214,7 @@ export async function gravarPerfilDoUsuario(
    * resultado era `permission denied for table perfis_automacao`.
    */
   const existente = await lerPerfilDoUsuario(sessao);
+  const reativando = dados.ativo === true;
 
   const { ok, dados: salvo, erro } = existente
     ? await comoUsuario<LinhaPerfil[]>(
@@ -233,6 +235,22 @@ export async function gravarPerfilDoUsuario(
   if (!ok || !salvo || salvo.length === 0) {
     return { ok: false, erro: erro ?? "Não foi possível salvar." };
   }
+
+  /**
+   * Reativar limpa o status de pausa. `ultimo_status`/`ultimo_erro` NÃO estão no
+   * grant de UPDATE do usuário — mandá-los no PATCH acima fazia a gravação inteira
+   * falhar (42501) e o botão "Ativar" não fazia nada. Aqui vão por service_role.
+   */
+  if (reativando) {
+    await comoServico<null>(`perfis_automacao?user_id=eq.${sessao.usuario.id}`, {
+      method: "PATCH",
+      headers: { prefer: "return=minimal" },
+      body: JSON.stringify({ ultimo_status: "ok", ultimo_erro: null }),
+    }).catch(() => {});
+    const atualizado = await lerPerfilDoUsuario(sessao);
+    if (atualizado) return { ok: true, perfil: atualizado };
+  }
+
   return { ok: true, perfil: daLinha(salvo[0]) };
 }
 
