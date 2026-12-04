@@ -24,10 +24,23 @@ export async function gerarCapaDoPost(
   const cfg = await configEfetiva();
   if (!cfg.imagemApiKey) return null;
 
-  const assunto = tituloDoCard?.trim() ? `${tema} (card: ${tituloDoCard.trim()})` : tema;
-  const prompt = `Fotografia editorial de fundo para um card de Instagram sobre: ${assunto}.
-Composição limpa com espaço vazio no topo para texto, luz natural, cores sóbrias.
-Sem texto, sem letras, sem logotipo, sem marca d'água.`;
+  /**
+   * Prompt de CAPA, não de fundo genérico.
+   *
+   * A versão anterior pedia "composição limpa, luz natural, cores sóbrias" — saía
+   * foto de banco de imagens, sem relação com o tema e sem força no feed (relato
+   * do cliente em 04/12/2026). Aqui a direção é de capa de revista: cena concreta,
+   * luz dramática, alto contraste, cor saturada e o terço inferior reservado para
+   * o título do card.
+   */
+  const ideia = tituloDoCard?.trim() ? `${tema} — ${tituloDoCard.trim()}` : tema;
+  const prompt =
+    `Fotografia editorial de capa para Instagram. Ideia a ilustrar: ${ideia}.\n` +
+    "Cena concreta e literal (pessoa, objeto, gesto), nunca abstrata. Enquadramento fechado, sujeito ocupando cerca de 60% do quadro, " +
+    "luz dramática com contraluz quente e sombra profunda, alto contraste, cores saturadas e vivas, textura visível, " +
+    "atmosfera cinematográfica, lente 35mm, profundidade de campo rasa.\n" +
+    "Deixe o terço inferior escuro e vazio para receber o título do card.\n" +
+    "Proibido: texto, letras, números, logotipo, marca d'água, colagem, ilustração vetorial, aparência de banco de imagens.";
 
   try {
     const res = await fetch(`${cfg.imagemBaseUrl}/images/generations`, {
