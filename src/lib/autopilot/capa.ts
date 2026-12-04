@@ -20,6 +20,8 @@ export async function gerarCapaDoPost(
   tema: string,
   /** Título do card: quando vem, a imagem é feita para aquele slide específico. */
   tituloDoCard?: string,
+  /** Contexto do negócio (nicho/oferta): ancora a cena no mundo real do cliente. */
+  contexto?: { nicho?: string; oferta?: string },
 ): Promise<CapaGerada | null> {
   const cfg = await configEfetiva();
   if (!cfg.imagemApiKey) return null;
@@ -34,12 +36,16 @@ export async function gerarCapaDoPost(
    * o título do card.
    */
   const ideia = tituloDoCard?.trim() ? `${tema} — ${tituloDoCard.trim()}` : tema;
+  const mundo = [contexto?.nicho, contexto?.oferta].filter(Boolean).join(" · ");
   const prompt =
     `Fotografia editorial de capa para Instagram. Ideia a ilustrar: ${ideia}.\n` +
     "Cena concreta e literal (pessoa, objeto, gesto), nunca abstrata. Enquadramento fechado, sujeito ocupando cerca de 60% do quadro, " +
     "luz dramática com contraluz quente e sombra profunda, alto contraste, cores saturadas e vivas, textura visível, " +
     "atmosfera cinematográfica, lente 35mm, profundidade de campo rasa.\n" +
     "Deixe o terço inferior escuro e vazio para receber o título do card.\n" +
+    (mundo ? `Mundo do cliente: ${mundo}. ` : "") +
+    "A cena precisa mostrar LITERALMENTE o objeto do assunto (se fala de mensagens, aparece celular com conversas e notificações; " +
+    "se fala de agenda, aparece agenda; se fala de dinheiro, aparece dinheiro) — metáfora genérica não serve.\n" +
     "Proibido: texto, letras, números, logotipo, marca d'água, colagem, ilustração vetorial, aparência de banco de imagens.";
 
   try {

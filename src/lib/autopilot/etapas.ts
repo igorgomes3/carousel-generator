@@ -103,7 +103,15 @@ export async function executarEtapa(
         historico: perfil.historicoTemas,
       });
       if (!pauta) throw new Error("pauta não devolveu tema");
-      await gravar(job.id, { tema: pauta.tema, etapa: "texto", estado: "pendente", erro: null });
+      /**
+       * Teste começa do zero: se o job já tinha slides/imagens de uma rodada
+       * anterior, a etapa de imagens pularia tudo (`imagens_feitas`) e o usuário
+       * veria as imagens antigas achando que o prompt novo não funcionou.
+       */
+      const zerar = opcoes.origem === "teste"
+        ? { slides: null, legenda: null, hashtags: null, imagens_feitas: 0, projeto_id: null, tentativas: 0 }
+        : {};
+      await gravar(job.id, { ...zerar, tema: pauta.tema, etapa: "texto", estado: "pendente", erro: null });
       return { ok: true, etapa, tema: pauta.tema };
     }
 
@@ -164,7 +172,10 @@ export async function executarEtapa(
       let feitas = job.imagens_feitas;
       for (let i = feitas; i < slides.length; i += 1) {
         if (Date.now() - inicio > ORCAMENTO_IMAGENS_MS) break;
-        const imagem = await gerarCapaDoPost(job.tema!, slides[i].titulo);
+        const imagem = await gerarCapaDoPost(job.tema!, slides[i].titulo, {
+          nicho: perfil.briefing.nicho,
+          oferta: perfil.briefing.oferta,
+        });
         if (imagem) {
           slides[i] = { ...slides[i], imagem: imagem.dataUrl };
           feitas = i + 1;
