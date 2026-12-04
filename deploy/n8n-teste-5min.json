@@ -1,0 +1,127 @@
+{
+  "id": "cxTesteCincoMin",
+  "name": "CONTENTX — teste em 5 min",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "contentx-teste-5min", "responseMode": "onReceived", "options": {} },
+      "id": "hook-1",
+      "name": "Recebe o pedido",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-620, 0],
+      "webhookId": "contentx-teste-5min"
+    },
+    {
+      "parameters": { "amount": 5, "unit": "minutes" },
+      "id": "wait-1",
+      "name": "Espera 5 minutos",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [-400, 0],
+      "webhookId": "contentx-teste-5min-espera"
+    },
+    { "parameters": { "jsCode": "return [{ json: { userId: $json.body.userId } }];" }, "id": "prep-1", "name": "Prepara", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [-180, 0] },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.contentx.com.br/api/interno/autopilot/etapa",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [
+          { "name": "x-cron-secret", "value": "SEGREDO_AQUI" },
+          { "name": "content-type", "value": "application/json" }
+        ]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId, etapa: 'pauta', origem: 'teste' }) }}",
+        "options": { "timeout": 240000 }
+      },
+      "id": "pauta-1",
+      "name": "1. Pauta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [40, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 60000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.contentx.com.br/api/interno/autopilot/etapa",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [
+          { "name": "x-cron-secret", "value": "SEGREDO_AQUI" },
+          { "name": "content-type", "value": "application/json" }
+        ]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId, etapa: 'texto', origem: 'teste' }) }}",
+        "options": { "timeout": 420000 }
+      },
+      "id": "texto-1",
+      "name": "2. Texto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 60000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.contentx.com.br/api/interno/autopilot/etapa",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [
+          { "name": "x-cron-secret", "value": "SEGREDO_AQUI" },
+          { "name": "content-type", "value": "application/json" }
+        ]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId, etapa: 'imagens', origem: 'teste' }) }}",
+        "options": { "timeout": 360000 }
+      },
+      "id": "imagens-1",
+      "name": "3. Imagens",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 60000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.contentx.com.br/api/interno/autopilot/etapa",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [
+          { "name": "x-cron-secret", "value": "SEGREDO_AQUI" },
+          { "name": "content-type", "value": "application/json" }
+        ]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId, etapa: 'projeto', origem: 'teste' }) }}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "projeto-1",
+      "name": "4. Projeto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 30000
+    }
+  ],
+  "connections": {
+    "Recebe o pedido": { "main": [[{ "node": "Espera 5 minutos", "type": "main", "index": 0 }]] },
+    "Espera 5 minutos": { "main": [[{ "node": "Prepara", "type": "main", "index": 0 }]] },
+    "Prepara": { "main": [[{ "node": "1. Pauta", "type": "main", "index": 0 }]] },
+    "1. Pauta": { "main": [[{ "node": "2. Texto", "type": "main", "index": 0 }]] },
+    "2. Texto": { "main": [[{ "node": "3. Imagens", "type": "main", "index": 0 }]] },
+    "3. Imagens": { "main": [[{ "node": "4. Projeto", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "America/Sao_Paulo" },
+  "active": false
+}

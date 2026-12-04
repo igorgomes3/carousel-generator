@@ -39,12 +39,14 @@ export async function POST(request: NextRequest) {
   if (!autorizado(request)) return NextResponse.json({ erro: "não autorizado" }, { status: 401 });
 
   const corpo = (await request.json().catch(() => null)) as
-    | { userId?: string; etapa?: Etapa }
+    | { userId?: string; etapa?: Etapa; origem?: "autopilot" | "teste" }
     | null;
   const userId = typeof corpo?.userId === "string" ? corpo.userId : "";
   const etapa = ETAPAS.includes(corpo?.etapa as Etapa) ? (corpo?.etapa as Etapa) : null;
   if (!userId || !etapa) return NextResponse.json({ erro: "informe userId e etapa" }, { status: 400 });
 
-  const resultado = await executarEtapa(userId, etapa, { origem: "autopilot", data: hojeSP() });
+  // `origem: "teste"` permite o workflow de teste agendado (5 min) rodar sem sessão.
+  const origem = corpo?.origem === "teste" ? "teste" : "autopilot";
+  const resultado = await executarEtapa(userId, etapa, { origem, data: hojeSP() });
   return NextResponse.json(resultado, { status: resultado.ok ? 200 : 502 });
 }

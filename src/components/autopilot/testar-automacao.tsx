@@ -36,6 +36,7 @@ export function TestarAutomacao() {
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [projetoId, setProjetoId] = useState<string | null>(null);
   const [rodando, setRodando] = useState(false);
+  const [agendando, setAgendando] = useState(false);
 
   const rodar = useCallback(async () => {
     setRodando(true);
@@ -78,6 +79,21 @@ export function TestarAutomacao() {
     setRodando(false);
   }, []);
 
+  const agendar = useCallback(async () => {
+    setAgendando(true);
+    setMensagem(null);
+    try {
+      const res = await fetch("/api/autopilot/teste-agendado", { method: "POST" });
+      const dados = (await res.json().catch(() => ({}))) as { erro?: string };
+      if (!res.ok) throw new Error(dados.erro ?? "Não foi possível agendar.");
+      setMensagem("Teste agendado. O carrossel aparece em Meus projetos em cerca de 5 minutos.");
+    } catch (e) {
+      setMensagem(e instanceof Error ? e.message : "Não foi possível agendar.");
+    } finally {
+      setAgendando(false);
+    }
+  }, []);
+
   return (
     <section className="rounded-2xl bg-white p-4 sm:p-5" style={{ border: `1px solid ${COR.borda}` }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -93,15 +109,26 @@ export function TestarAutomacao() {
         nada: no fim você abre o projeto e decide. Leva alguns minutos.
       </p>
 
-      <button
-        type="button"
-        onClick={() => void rodar()}
-        disabled={rodando}
-        className="mt-3 min-h-[44px] rounded-xl px-4 py-2.5 text-[14px] font-semibold text-white disabled:opacity-60"
-        style={{ backgroundColor: COR.acao }}
-      >
-        {rodando ? "Rodando…" : "Testar agora"}
-      </button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => void rodar()}
+          disabled={rodando}
+          className="min-h-[44px] rounded-xl px-4 py-2.5 text-[14px] font-semibold text-white disabled:opacity-60"
+          style={{ backgroundColor: COR.acao }}
+        >
+          {rodando ? "Rodando…" : "Testar agora"}
+        </button>
+        <button
+          type="button"
+          onClick={() => void agendar()}
+          disabled={rodando || agendando}
+          className="min-h-[44px] rounded-xl px-4 py-2.5 text-[14px] font-semibold disabled:opacity-60"
+          style={{ border: `1px solid ${COR.borda}`, backgroundColor: "#fff", color: COR.tinta }}
+        >
+          {agendando ? "Agendando…" : "Testar em 5 min"}
+        </button>
+      </div>
 
       <ol className="mt-3 grid gap-1.5">
         {ETAPAS.map((etapa) => {
