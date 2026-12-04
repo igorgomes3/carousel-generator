@@ -15,6 +15,7 @@ import { comoServico } from "@/lib/auth/supabase-servidor";
 import { promptDeEmergencia } from "@/lib/conteudo";
 import { criarProjeto } from "@/lib/estudio/armazenamento";
 import { gerarDocumentoCompleto } from "@/lib/gerar-documento";
+import { slidesDoDocumento } from "@/lib/estudio/do-documento";
 import { aplicarConfigParaUsuario } from "@/lib/ia/config";
 import { generateCarouselSlides } from "@/lib/langchain";
 
@@ -117,23 +118,28 @@ export async function executarEtapa(
         tom: perfil.briefing.tom || undefined,
       }).catch(() => null);
 
-      let slides = doc ? (doc.documento.slides as unknown[]) : null;
-      if (!slides) {
+      let slidesOriginais = doc ? (doc.documento.slides as { elements?: unknown[] }[]) : null;
+      if (!slidesOriginais) {
         const direto = await generateCarouselSlides(
           job.tema,
           config.llmApiKey,
           promptDeEmergencia({ tema: job.tema, slides: SLIDES }),
         ).catch(() => null);
-        slides = (direto as unknown[] | null) ?? null;
+        slidesOriginais = (direto as { elements?: unknown[] }[] | null) ?? null;
       }
-      if (!slides || slides.length === 0) throw new Error("texto não gerado");
+      if (!slidesOriginais || slidesOriginais.length === 0) throw new Error("texto não gerado");
 
-      const normalizados = (slides as { elements?: { content?: string }[] }[]).map((s, i) => ({
-        tipo: i === 0 ? "capa" : i === slides!.length - 1 ? "cta" : "conteudo",
-        titulo: String(s?.elements?.[0]?.content ?? "").slice(0, 120),
-        corpo: String(s?.elements?.[1]?.content ?? "").slice(0, 600),
-        imagem: null,
-      }));
+      /**
+       * Conversão pelo MESMO leitor que o job diário usa (`slidesDoDocumento`).
+       *
+       * Antes eu lia `elements[0].content`, mas o formato do motor é `elements[].text`
+       * — o resultado eram slides com título e corpo vazios, e o card caía no
+       * placeholder ("Escreva a manchete aqui"). Bug visto no teste de 04/12/2026.
+       */
+      const normalizados = slidesDoDocumento(
+        slidesOriginais as Parameters<typeof slidesDoDocumento>[0],
+        SLIDES,
+      ).map((s) => ({ ...s, imagem: null }));
 
       await gravar(job.id, {
         slides: normalizados,
@@ -169,7 +175,21 @@ export async function executarEtapa(
     }
 
     if (etapa === "projeto") {
-      if (job.projeto_id) return { ok: true, etapa, projetoId: job.projeto_id, jaExistia: true };
+      if (job.projeto_id) {
+        /**
+         * O projeto pode ter sido apagado (pelo usuário ou por limpeza) enquanto o
+         * job guardava o id. Antes eu devolvia `jaExistia` e a tela mostrava um
+         * link morto — "Não encontramos este projeto". Agora confiro a existência
+         * e, se sumiu, recrio.
+         */
+        const { dados: existe } = await comoServico<{ id: string }[]>(
+          `projetos?select=id&id=eq.${job.projeto_id}&limit=1`,
+        );
+        if (existe && existe.length > 0) {
+          return { ok: true, etapa, projetoId: job.projeto_id, jaExistia: true };
+        }
+        await gravar(job.id, { projeto_id: null });
+      }
       const criado = await criarProjeto(
         null,
         {
