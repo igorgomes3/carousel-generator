@@ -140,6 +140,15 @@ function daLinha(linha: LinhaPerfil): PerfilAutomacao {
 }
 
 /** Perfil do usuário logado (RLS manda). `null` = ainda não fez a entrevista. */
+/** Leitura por id de usuário, com service_role — usada pelo job (sem sessão). */
+export async function lerPerfilDoUsuarioPorId(userId: string): Promise<PerfilAutomacao | null> {
+  const { ok, dados } = await comoServico<LinhaPerfil[]>(
+    `perfis_automacao?select=${CAMPOS}&user_id=eq.${userId}&limit=1`,
+  );
+  if (!ok || !dados || dados.length === 0) return null;
+  return daLinha(dados[0]);
+}
+
 export async function lerPerfilDoUsuario(sessao: Sessao): Promise<PerfilAutomacao | null> {
   const { ok, dados } = await comoUsuario<LinhaPerfil[]>(
     sessao,

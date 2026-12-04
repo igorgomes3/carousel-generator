@@ -1,0 +1,369 @@
+{
+  "name": "CONTENTX — post diário (etapas)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 5 * * *"
+            }
+          ]
+        }
+      },
+      "id": "trigger-1",
+      "name": "Todo dia 05:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://app.contentx.com.br/api/interno/autopilot/etapa",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-cron-secret",
+              "value": "={{ $env.CONTENTX_CRON_SECRET }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "lista-1",
+      "name": "Quem está elegível",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -400,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 30000
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "usuarios",
+        "options": {}
+      },
+      "id": "split-1",
+      "name": "Um por usuário",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "loop-1",
+      "name": "Serial (um por vez)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        40,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.contentx.com.br/api/interno/autopilot/etapa",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-cron-secret",
+              "value": "={{ $env.CONTENTX_CRON_SECRET }}"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ userId: $json, etapa: 'pauta' }) }}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "id": "pauta-1",
+      "name": "1. Pauta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        -120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 60000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.contentx.com.br/api/interno/autopilot/etapa",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-cron-secret",
+              "value": "={{ $env.CONTENTX_CRON_SECRET }}"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ userId: $json, etapa: 'texto' }) }}",
+        "options": {
+          "timeout": 420000
+        }
+      },
+      "id": "texto-1",
+      "name": "2. Texto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        -120
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 60000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.contentx.com.br/api/interno/autopilot/etapa",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-cron-secret",
+              "value": "={{ $env.CONTENTX_CRON_SECRET }}"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ userId: $json, etapa: 'imagens' }) }}",
+        "options": {
+          "timeout": 360000
+        }
+      },
+      "id": "imagens-1",
+      "name": "3. Imagens",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        -120
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 60000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.contentx.com.br/api/interno/autopilot/etapa",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-cron-secret",
+              "value": "={{ $env.CONTENTX_CRON_SECRET }}"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ userId: $json, etapa: 'projeto' }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "projeto-1",
+      "name": "4. Projeto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        -120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 30000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.contentx.com.br/api/interno/autopilot/etapa",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-cron-secret",
+              "value": "={{ $env.CONTENTX_CRON_SECRET }}"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ userId: $json, etapa: 'publicacao' }) }}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "id": "publicacao-1",
+      "name": "5. Publicação",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1160,
+        -120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 60000
+    }
+  ],
+  "connections": {
+    "Todo dia 05:00": {
+      "main": [
+        [
+          {
+            "node": "Quem está elegível",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quem está elegível": {
+      "main": [
+        [
+          {
+            "node": "Um por usuário",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Um por usuário": {
+      "main": [
+        [
+          {
+            "node": "Serial (um por vez)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Pauta": {
+      "main": [
+        [
+          {
+            "node": "2. Texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Texto": {
+      "main": [
+        [
+          {
+            "node": "3. Imagens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Imagens": {
+      "main": [
+        [
+          {
+            "node": "4. Projeto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Projeto": {
+      "main": [
+        [
+          {
+            "node": "5. Publicação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Publicação": {
+      "main": [
+        [
+          {
+            "node": "Serial (um por vez)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Serial (um por vez)": {
+      "main": [
+        [
+          {
+            "node": "1. Pauta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "active": false,
+  "id": "cxPostDiario001"
+}
