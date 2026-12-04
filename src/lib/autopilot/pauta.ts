@@ -20,6 +20,40 @@ export interface PautaDoDia {
   gancho: string;
 }
 
+/** Primeiro objeto JSON completo do texto, ignorando cercas e sobras. */
+function extrairJson(texto: string): unknown | null {
+  const semCerca = texto.replace(/```(?:json)?/gi, "").trim();
+  const inicio = semCerca.indexOf("{");
+  if (inicio < 0) return null;
+
+  let profundidade = 0;
+  let dentroDeString = false;
+  let escape = false;
+
+  for (let i = inicio; i < semCerca.length; i += 1) {
+    const c = semCerca[i];
+    if (dentroDeString) {
+      if (escape) escape = false;
+      else if (c === "\\") escape = true;
+      else if (c === '"') dentroDeString = false;
+      continue;
+    }
+    if (c === '"') dentroDeString = true;
+    else if (c === "{") profundidade += 1;
+    else if (c === "}") {
+      profundidade -= 1;
+      if (profundidade === 0) {
+        try {
+          return JSON.parse(semCerca.slice(inicio, i + 1));
+        } catch {
+          return null;
+        }
+      }
+    }
+  }
+  return null;
+}
+
 export async function gerarPautaDoDia({
   briefing,
   arquetipo,
@@ -68,10 +102,18 @@ Pilares de conteúdo: ${briefing.pilares.length ? briefing.pilares.join(", ") : 
       response_format: { type: "json_object" },
     });
 
-    const bruto = resposta.choices[0]?.message?.content?.trim();
+    const bruto = resposta.choices[0]?.message?.content?.trim() ?? "";
     if (!bruto) return null;
 
-    const dados = JSON.parse(bruto) as { tema?: unknown; gancho?: unknown };
+    /**
+     * O modelo às vezes devolve o JSON seguido de texto (ou dois objetos), e
+     * `JSON.parse` estoura com "Unexpected non-whitespace character after JSON".
+     * Foi o que matou o post de 04/12/2026: a pauta falhou e o dia ficou vazio.
+     *
+     * Aqui recortamos o primeiro bloco `{...}` balanceado e ignoramos o resto.
+     */
+    const dados = extrairJson(bruto) as { tema?: unknown; gancho?: unknown } | null;
+    if (!dados) return null;
     const tema = typeof dados.tema === "string" ? dados.tema.trim().slice(0, 240) : "";
     const gancho = typeof dados.gancho === "string" ? dados.gancho.trim().slice(0, 160) : "";
     if (tema.length < 8) return null;

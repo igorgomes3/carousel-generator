@@ -44,7 +44,7 @@ Sem texto, sem letras, sem logotipo, sem marca d'água.`;
         response_format: "b64_json",
       }),
       cache: "no-store",
-      signal: AbortSignal.timeout(180_000),
+      signal: AbortSignal.timeout(90_000),
     });
 
     if (!res.ok) {

@@ -29,7 +29,7 @@ fi
 
 total=0
 for i in $(seq 1 15); do
-  resposta="$(curl -sS -m 300 -X POST "$BASE/api/interno/autopilot/tick" \
+  resposta="$(curl -sS -m 900 -X POST "$BASE/api/interno/autopilot/tick" \
     -H "x-cron-secret: $SECRET" -H 'content-type: application/json' 2>&1)"
 
   log "iteracao=$i resposta=$resposta"
