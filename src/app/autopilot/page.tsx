@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { TopoApp } from "@/components/carrosseis/topo-app";
+import { TestarAutomacao } from "@/components/autopilot/testar-automacao";
 import { carregarUsuario, type UsuarioCarrossel } from "@/lib/auth/sessao";
 
 const COR = {
@@ -473,6 +474,8 @@ export default function AutopilotPage() {
                     : "Salvo. Um administrador precisa liberar o piloto automático (controle de custo)."}
               </span>
             </div>
+
+            <TestarAutomacao />
 
             <section
               className="rounded-2xl bg-white p-4 sm:p-5"
