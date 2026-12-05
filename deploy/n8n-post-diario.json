@@ -119,7 +119,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ userId: $json.userId, etapa: 'texto' }) }}",
+        "jsonBody": "={{ JSON.stringify({ userId: $('Serial (um por vez)').item.json.userId, etapa: 'texto' }) }}",
         "options": {
           "timeout": 420000
         }
@@ -155,7 +155,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ userId: $json.userId, etapa: 'imagens' }) }}",
+        "jsonBody": "={{ JSON.stringify({ userId: $('Serial (um por vez)').item.json.userId, etapa: 'imagens' }) }}",
         "options": {
           "timeout": 360000
         }
@@ -191,7 +191,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ userId: $json.userId, etapa: 'projeto' }) }}",
+        "jsonBody": "={{ JSON.stringify({ userId: $('Serial (um por vez)').item.json.userId, etapa: 'projeto' }) }}",
         "options": {
           "timeout": 120000
         }
@@ -227,7 +227,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ userId: $json.userId, etapa: 'publicacao' }) }}",
+        "jsonBody": "={{ JSON.stringify({ userId: $('Serial (um por vez)').item.json.userId, etapa: 'publicacao' }) }}",
         "options": {
           "timeout": 240000
         }
