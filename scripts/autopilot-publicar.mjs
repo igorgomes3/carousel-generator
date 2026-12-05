@@ -235,7 +235,14 @@ if (PROJETO_ARG) {
       accountId: conta.zernio_account_id,
       legenda,
       urls,
-      agendarPara: RASCUNHO ? null : (AGENDAR_ARG ? agendarPara : null),
+      /**
+       * Sem `--agendar`, usa o horário calculado (09:00, ou amanhã se já passou).
+       *
+       * Antes ia `null` e `criarPost` caía em `publishNow: true`: qualquer
+       * publicação sem --agendar saía NA HORA. Foi o que publicou de imediato em
+       * 05/12/2026 (post Dgk-iaQCM_X) fora da janela das 09:00.
+       */
+      agendarPara: RASCUNHO ? null : agendarPara,
       projetoId: projeto.id,
       rascunho: RASCUNHO,
     });
@@ -250,7 +257,7 @@ if (PROJETO_ARG) {
         plataforma: "instagram",
         status: post.status ?? (RASCUNHO ? "rascunho" : "publicado"),
         permalink,
-        agendado_para: RASCUNHO ? null : AGENDAR_ARG,
+        agendado_para: RASCUNHO ? null : agendarPara,
       }),
     });
     console.log(`RESULT=${JSON.stringify({ ok: true, postId: post._id ?? null, status: post.status ?? null, permalink, cards: cards.length })}`);
