@@ -52,20 +52,6 @@
     },
     {
       "parameters": {
-        "fieldToSplitOut": "usuarios",
-        "options": {}
-      },
-      "id": "split-1",
-      "name": "Um por usuário",
-      "type": "n8n-nodes-base.splitOut",
-      "typeVersion": 1,
-      "position": [
-        -180,
-        0
-      ]
-    },
-    {
-      "parameters": {
         "batchSize": 1,
         "options": {}
       },
@@ -97,7 +83,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ userId: $json, etapa: 'pauta' }) }}",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId.userId, etapa: 'pauta' }) }}",
         "options": {
           "timeout": 240000
         }
@@ -133,7 +119,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ userId: $json, etapa: 'texto' }) }}",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId.userId, etapa: 'texto' }) }}",
         "options": {
           "timeout": 420000
         }
@@ -169,7 +155,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ userId: $json, etapa: 'imagens' }) }}",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId.userId, etapa: 'imagens' }) }}",
         "options": {
           "timeout": 360000
         }
@@ -205,7 +191,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ userId: $json, etapa: 'projeto' }) }}",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId.userId, etapa: 'projeto' }) }}",
         "options": {
           "timeout": 120000
         }
@@ -241,7 +227,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ userId: $json, etapa: 'publicacao' }) }}",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId.userId, etapa: 'publicacao' }) }}",
         "options": {
           "timeout": 240000
         }
@@ -275,18 +261,19 @@
       "main": [
         [
           {
-            "node": "Um por usuário",
+            "node": "Serial (um por vez)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Um por usuário": {
+    "Serial (um por vez)": {
       "main": [
+        [],
         [
           {
-            "node": "Serial (um por vez)",
+            "node": "1. Pauta",
             "type": "main",
             "index": 0
           }
@@ -342,17 +329,6 @@
         [
           {
             "node": "Serial (um por vez)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Serial (um por vez)": {
-      "main": [
-        [
-          {
-            "node": "1. Pauta",
             "type": "main",
             "index": 0
           }
