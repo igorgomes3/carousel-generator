@@ -23,7 +23,7 @@ const SLIDES = 6;
 const ORCAMENTO_IMAGENS_MS = 240_000;
 const TENTATIVAS_MAX = 3;
 
-export const ETAPAS = ["pauta", "texto", "imagens", "projeto"] as const;
+export const ETAPAS = ["pauta", "texto", "imagens", "projeto", "publicacao"] as const;
 export type Etapa = (typeof ETAPAS)[number];
 
 export interface JobEtapa {
@@ -221,6 +221,29 @@ export async function executarEtapa(
         await registrarSucesso(userId, job.tema ?? "", perfil.historicoTemas);
       }
       return { ok: true, etapa, projetoId: criado.projeto.id };
+    }
+
+    if (etapa === "publicacao") {
+      if (!job.projeto_id) return { ok: false, etapa, erro: "rode a etapa 'projeto' antes" };
+      if (!perfil.publicarAutomaticamente) {
+        await gravar(job.id, { estado: "concluido" });
+        return { ok: true, etapa, pulado: "publicação manual" };
+      }
+
+      const segredo = process.env.AUTOPILOT_CRON_SECRET?.trim();
+      const res = await fetch(
+        `${(process.env.NEXT_PUBLIC_APP_URL ?? "http://127.0.0.1:8099").replace(/\/$/, "")}/api/social/publicar-projeto`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", ...(segredo ? { "x-cron-secret": segredo } : {}) },
+          body: JSON.stringify({ projetoId: job.projeto_id }),
+        },
+      );
+      const dados = (await res.json().catch(() => ({}))) as { permalink?: string; erro?: string };
+      if (!res.ok) throw new Error(dados.erro ?? `publicação ${res.status}`);
+
+      await gravar(job.id, { estado: "concluido", erro: null });
+      return { ok: true, etapa, permalink: dados.permalink ?? null };
     }
 
     return { ok: false, etapa, erro: "etapa desconhecida" };
